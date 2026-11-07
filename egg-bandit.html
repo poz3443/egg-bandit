@@ -1,0 +1,3483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Egg Bandit</title>
+<meta name="theme-color" content="#1b1c1d" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&family=Roboto:wght@400;500;700;900&display=swap" />
+<style>
+/* =============================================================================
+ * EGG BANDIT  —  interface styling
+ * Black casino chrome around a bright cartoon stage: a header bar, a strip of
+ * recent results, the game window, and a bet panel with a big green BET /
+ * orange CASH OUT button. Only the in-scene result banner stays cartoony.
+ * Mobile-first.
+ * ========================================================================== */
+
+:root {
+  --bg: #0e0e0f;          /* page */
+  --bar: #1b1c1d;         /* header, panels, modals */
+  --inset: #121314;       /* inputs, inner cards */
+  --chip: #2c2d30;        /* secondary buttons */
+  --chip-hi: #3a3b3f;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #ffffff;
+  --muted: #9ea0a3;
+  --dim: #6c6e73;
+  --green: #28a909;   --green-edge: #b2f2a3;
+  --orange: #d07206;  --orange-edge: #ffbd71;
+  --red: #cb011a;     --red-edge: #ff7d8b;
+  --blue: #34b4ff;    --purple: #913ef8;   --pink: #c017b4;
+  --ui: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cartoon: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  /* cartoon ink, used by the in-scene result banner only */
+  --ink: #2a1b14;
+  --outline-3: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink),
+               2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
+  --outline-2: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink),
+               1.5px 1.5px 0 var(--ink), -1.5px -1.5px 0 var(--ink), 1.5px -1.5px 0 var(--ink), -1.5px 1.5px 0 var(--ink);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; touch-action: manipulation; }
+input { font-size: 16px; }   /* 16px stops iOS zoom-on-focus */
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+body {
+  font-family: var(--ui); background: var(--bg); color: var(--text);
+  overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  position: fixed; inset: 0; width: 100%;
+}
+.game-shell { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); touch-action: none; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--green-edge); outline-offset: 2px; }
+
+/* --------------------------------- header --------------------------------- */
+.hud-top {
+  position: relative; z-index: 5; flex: none; background: var(--bar);
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 12px 0; border-bottom: 1px solid var(--line);
+}
+.bar { display: flex; align-items: center; gap: 10px; height: 46px; }
+.logo { display: flex; align-items: center; gap: 8px; font-family: var(--cartoon); font-size: 22px; line-height: 1; letter-spacing: 0.5px; color: #fff; white-space: nowrap; }
+.logo-text .l1 { color: #ffbe2e; }
+/* the logo mark: an egg wearing a burglar mask */
+.logo-egg {
+  position: relative; flex: none; width: 22px; height: 28px;
+  background: #fff7e6; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.12); transform: rotate(-8deg);
+}
+.logo-egg::before { content: ''; position: absolute; left: -4px; right: -4px; top: 8px; height: 7px; background: #0e0e0f; border: 1.5px solid #fff7e6; border-radius: 4px; }
+.logo-egg::after { content: ''; position: absolute; left: 4px; top: 10.5px; width: 4.5px; height: 3.5px; border-radius: 50%; background: #fff; box-shadow: 7.5px 0 0 #fff; }
+.spacer { flex: 1; }
+
+.howbtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 4px; cursor: pointer;
+  border: 0; border-radius: 15px; background: #e69308; color: #1b1c1d; font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.howbtn .q { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #1b1c1d; color: #e69308; font-weight: 900; font-size: 14px; }
+.howbtn:hover { filter: brightness(1.08); }
+.balance { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.balance .k { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.balance .v { font-size: 17px; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+.balance.bump .v { animation: bump 0.5s ease-out; }
+@keyframes bump { from { color: #b2f2a3; } to { color: var(--green); } }
+.iconbtn {
+  width: 34px; height: 34px; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: var(--chip); color: #d6d7d9; transition: background 0.15s ease;
+}
+.iconbtn svg { width: 18px; height: 18px; display: block; }
+.iconbtn:hover { background: var(--chip-hi); color: #fff; }
+
+/* recent results + trust */
+.subbar { display: flex; align-items: center; gap: 8px; height: 36px; }
+.history { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow: hidden; }
+.hchip {
+  flex: none; padding: 4px 10px; border: 0; border-radius: 12px; cursor: pointer;
+  background: rgba(0, 0, 0, 0.55); color: var(--blue); font-size: 12px; font-weight: 700; line-height: 1.2;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.hchip.mid  { color: var(--purple); }
+.hchip.high { color: var(--pink); }
+.hchip.loss { color: #ff5a5f; }
+.hchip:hover { background: #000; }
+.hchip.newest { animation: hpop 0.35s ease-out; }
+@keyframes hpop { from { transform: translateX(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rtp-tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--dim); }
+.fair-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px 0 6px; cursor: pointer;
+  border: 1px solid rgba(40, 169, 9, 0.5); border-radius: 12px; background: rgba(40, 169, 9, 0.12);
+  color: #8fe36b; font-size: 11.5px; font-weight: 700;
+}
+.fair-pill svg { width: 14px; height: 14px; color: #5fd33a; }
+.fair-pill .fp-short { display: none; }
+.fair-pill:hover { background: rgba(40, 169, 9, 0.2); }
+
+/* ------------------------------ the game window --------------------------- */
+.stage { position: relative; flex: 1; min-height: 0; margin: 8px 8px 0; border-radius: 16px; overflow: hidden; background: #5ec0ee; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* in-scene result banner (the one cartoon piece of the interface) */
+.banner {
+  position: absolute; left: var(--banner-x, 50%); top: var(--banner-y, 34%); z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 28px 14px; border: 4px solid var(--ink); border-radius: 24px;
+  box-shadow: 0 7px 0 var(--ink); white-space: nowrap; text-align: center;
+  opacity: 0; pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.5) rotate(-4deg);
+  transition: opacity 0.16s ease, transform 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
+.banner b {
+  font-family: var(--cartoon); font-weight: 400; letter-spacing: 1px; line-height: 1;
+  font-size: clamp(30px, 9vw, 52px); color: #fff; text-shadow: var(--outline-3), 0 5px 0 var(--ink);
+}
+.banner span { font-family: var(--cartoon); font-size: clamp(22px, 6.5vw, 34px); line-height: 1; font-variant-numeric: tabular-nums; }
+.banner.win  { background: #58c84e; }
+.banner.win span  { color: #fff27a; text-shadow: var(--outline-2), 0 3px 0 var(--ink); }
+.banner.loss { background: #f2463c; }
+.banner.loss span { color: #ffe3de; text-shadow: var(--outline-2), 0 3px 0 var(--ink); }
+.banner.info { background: #fff3dc; }
+.banner.info b { font-size: clamp(22px, 6vw, 30px); color: var(--ink); text-shadow: none; }
+.banner.info span { font-family: var(--ui); font-weight: 500; font-size: 15px; color: #86684f; }
+
+/* -------------------------------- bet panel ------------------------------- */
+.hud-bottom {
+  position: relative; z-index: 5; flex: none; display: flex; justify-content: center;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.betpanel {
+  width: 100%; max-width: 560px; display: grid; gap: 10px 12px;
+  grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); grid-template-areas: "ctl btn" "aut aut";
+  background: var(--bar); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+}
+.betctl { grid-area: ctl; display: grid; gap: 6px; align-content: start; }
+.amount {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 38px; padding: 0 6px;
+  border-radius: 19px; background: var(--inset); border: 1px solid var(--line);
+}
+.amount .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step {
+  width: 26px; height: 26px; flex: none; padding: 0 0 2px; cursor: pointer; display: grid; place-items: center;
+  border-radius: 50%; border: 1.5px solid #5b5d61; background: transparent; color: #c6c7c9; font-size: 18px; line-height: 1;
+}
+.step:hover:not(:disabled) { border-color: #9a9ca0; color: #fff; }
+.step:disabled { opacity: 0.3; cursor: default; }
+.quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+.quick button {
+  height: 26px; cursor: pointer; border: 0; border-radius: 13px; background: var(--chip); color: var(--muted);
+  font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.quick button:hover:not(:disabled) { background: var(--chip-hi); color: #fff; }
+.quick button.on { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.quick button:disabled { opacity: 0.3; cursor: default; }
+
+/* the big button: BET → CASH OUT (a thin timer drains along its bottom edge) */
+.primary {
+  grid-area: btn; position: relative; min-height: 96px; padding: 0 12px; cursor: pointer; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--green-edge); border-radius: 20px; color: #fff;
+  background: var(--green); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.primary:active:not(:disabled) { transform: translateY(1px); }
+.primary:disabled { cursor: default; }
+.primary .pl { position: relative; font-size: 24px; font-weight: 500; letter-spacing: 0.06em; line-height: 1; text-transform: uppercase; }
+.primary .ps { position: relative; font-size: 18px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.primary.is-start:disabled { filter: saturate(0.4) brightness(0.65); }
+.primary.is-cashout { background: var(--orange); border-color: var(--orange-edge); }
+.primary.is-locked { filter: saturate(0.55) brightness(0.8); }
+.primary.is-wait { background: var(--orange); border-color: var(--orange-edge); filter: saturate(0.45) brightness(0.7); }
+.primary.is-wait .ps { font-size: 14px; opacity: 0.9; }
+.primary.is-refill { background: #1c6fd6; border-color: #8cc4ff; }
+.primary.is-refill .ps { font-size: 13px; }
+.primary .timer {
+  position: absolute; left: 0; bottom: 0; width: 100%; height: 4px;
+  background: rgba(255, 255, 255, 0.6); transform-origin: left center; transform: scaleX(0);
+}
+
+.auto { grid-area: aut; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.auto label { flex: 1; font-size: 13px; font-weight: 500; color: var(--muted); }
+.auto .field { position: relative; display: flex; align-items: center; }
+.auto input {
+  width: 88px; height: 30px; padding: 0 20px 0 8px; border-radius: 15px; text-align: center;
+  border: 1px solid var(--line); background: var(--inset); color: #fff;
+  font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.auto input::-webkit-outer-spin-button, .auto input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.auto .field::after { content: '×'; position: absolute; right: 10px; color: var(--muted); font-weight: 700; pointer-events: none; }
+.auto input:disabled { opacity: 0.4; }
+.toggle {
+  position: relative; flex: none; width: 38px; height: 22px; padding: 0; cursor: pointer;
+  border: 0; border-radius: 11px; background: #3a3b3f; transition: background 0.15s ease;
+}
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); transition: left 0.15s ease;
+}
+.toggle.on { background: var(--green); }
+.toggle.on::after { left: 19px; }
+
+/* --------------------------------- modals --------------------------------- */
+.modal { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.72); }
+.modal.open { display: flex; }
+.modal-card {
+  position: relative; width: 100%; max-width: 440px; max-height: 92dvh; overflow: auto;
+  background: var(--bar); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); padding: 16px 18px 18px;
+  animation: cardIn 0.2s ease-out; touch-action: pan-y;
+}
+@keyframes cardIn { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-card h2 { font-size: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 6px 40px 16px 0; line-height: 1.2; }
+.modal-card h3 { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+.modal-card .close { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rules li { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; font-size: 14.5px; line-height: 1.45; color: #d6d7d9; }
+.rules svg { width: 38px; height: 38px; display: block; }
+.rules b { color: #fff; font-weight: 700; }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
+.tier { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.tier svg { width: 26px; height: 34px; }
+.tier b { font-size: 14px; font-weight: 700; }
+.tier span { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.tier.golden b { color: #ffcf4a; } .tier.blue b { color: #6fb0ff; }
+.fine { margin: 14px 0 0; font-size: 12px; color: var(--dim); text-align: center; }
+.gotit {
+  display: block; width: 100%; margin-top: 16px; height: 46px; cursor: pointer; color: #fff;
+  border: 1px solid var(--green-edge); border-radius: 14px; background: var(--green); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  font-size: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.gotit:hover { filter: brightness(1.08); }
+
+/* -------------------------------- settings -------------------------------- */
+.set-list { border: 1px solid var(--line); border-radius: 12px; background: var(--inset); overflow: hidden; }
+.set-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 11px 14px; font-size: 14.5px; font-weight: 500; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row small { display: block; font-size: 12px; line-height: 1.3; font-weight: 400; color: var(--muted); }
+.seg { display: flex; border-radius: 10px; overflow: hidden; background: #000; padding: 2px; gap: 2px; }
+.seg button { flex: 1; min-width: 68px; border: 0; border-radius: 8px; background: transparent; padding: 6px 10px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--chip-hi); color: #fff; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fact { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; text-align: center; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.fact b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.btn2 {
+  height: 40px; cursor: pointer; border: 0; border-radius: 10px; background: var(--chip); color: #fff;
+  font-size: 13.5px; font-weight: 500;
+}
+.btn2:hover:not(:disabled) { background: var(--chip-hi); }
+.btn2:disabled { opacity: 0.4; cursor: default; }
+@media (min-width: 760px) {
+  .settings-card { max-width: 780px; }
+  .set-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .set-cols h3 { margin-top: 0; }
+  .settings-card .modal-actions, .settings-card .gotit, .settings-card .fine { max-width: 400px; margin-left: auto; margin-right: auto; }
+}
+
+/* ------------------------------ provably fair ------------------------------ */
+.fair-row {
+  width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(40, 169, 9, 0.4); border-radius: 12px; background: rgba(40, 169, 9, 0.1); color: #fff;
+}
+.fair-row svg { width: 24px; height: 24px; color: #5fd33a; flex: none; }
+.fair-row b { display: block; font-size: 14.5px; font-weight: 700; }
+.fair-row small { display: block; font-size: 12px; color: var(--muted); }
+.fair-row .chev { margin-left: auto; font-size: 20px; color: var(--muted); }
+.fair-row:hover { background: rgba(40, 169, 9, 0.16); }
+.fair-card h2 { display: flex; align-items: center; gap: 8px; }
+.fair-card h2 svg { width: 20px; height: 20px; color: #5fd33a; }
+.lead { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: #d6d7d9; }
+.fair-steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; counter-reset: step; }
+.fair-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-size: 13.5px; line-height: 1.45; color: #d6d7d9; }
+.fair-steps li b { color: #fff; }
+.fair-steps li::before {
+  counter-increment: step; content: counter(step); width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--chip); color: #fff;
+}
+.seed-box { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.lbl { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45; word-break: break-all; user-select: text; -webkit-user-select: text; }
+.hash-row { display: flex; gap: 8px; align-items: flex-start; }
+.mono.boxed { display: block; flex: 1; min-width: 0; background: #000; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; color: #d6d7d9; }
+.seed-input { flex: 1; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: #000; color: #fff; font-size: 16px; }
+.mini { flex: none; height: 32px; padding: 0 11px; cursor: pointer; border: 0; border-radius: 8px; background: var(--chip); color: #fff; font-size: 12.5px; font-weight: 500; }
+.mini:hover { background: var(--chip-hi); }
+.hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.hint.good { color: #8fe36b; } .hint.bad { color: #ff7d8b; }
+.fair-rounds { display: grid; gap: 8px; }
+.fair-empty { margin: 0; padding: 14px; border: 1px dashed rgba(255, 255, 255, 0.18); border-radius: 12px; font-size: 13.5px; color: var(--muted); text-align: center; }
+.fround { border: 1px solid var(--line); border-radius: 12px; background: var(--inset); overflow: hidden; }
+.fround-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; cursor: pointer; text-align: left; color: #fff; }
+.fround-head .res { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+.fround-head .meta { display: block; font-size: 11.5px; color: var(--muted); }
+.stchip { margin-left: auto; flex: none; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 10px; white-space: nowrap; background: #000; }
+.stchip.ok { color: #8fe36b; } .stchip.wait { color: #ffbd71; } .stchip.na { color: var(--muted); } .stchip.bad { color: #ff7d8b; }
+.fround-body { display: grid; gap: 8px; padding: 2px 12px 12px; font-size: 13px; line-height: 1.45; color: #d6d7d9; }
+.verdict { margin: 0; font-weight: 500; }
+.verdict.ok { color: #8fe36b; } .verdict.bad { color: #ff7d8b; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: start; margin: 0; }
+.kv dt { font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.kv dd { margin: 0; min-width: 0; }
+.egg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.egg-table th { font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 3px 6px; }
+.egg-table td { padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.egg-table td:nth-child(2) { white-space: nowrap; }
+.egg-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.egg-table tr.miss td { color: var(--dim); }
+.edot { display: inline-block; width: 9px; height: 12px; margin-right: 5px; vertical-align: -1px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+.edot.normal { background: #fff7e6; } .edot.blue { background: #5a9cff; } .edot.golden { background: #ffd540; }
+details.how { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+details.how summary { cursor: pointer; font-size: 13.5px; font-weight: 700; }
+details.how p, details.how li { font-size: 13px; line-height: 1.5; color: #d6d7d9; }
+details.how ol { padding-left: 20px; margin: 6px 0; }
+details.how .mono.boxed { margin: 6px 0; }
+.how-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 4px; color: #d6d7d9; }
+.how-table th, .how-table td { text-align: left; padding: 4px 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.how-table th { font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+@media (min-width: 760px) {
+  .fair-card { max-width: 840px; }
+  .fair-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .fair-cols h3 { margin-top: 0; }
+  .fair-card .gotit { max-width: 400px; margin-left: auto; margin-right: auto; }
+}
+
+/* --------------------------------- debug ---------------------------------- */
+.debug { position: absolute; top: 90px; right: 16px; z-index: 30; display: none; width: 310px; max-width: calc(100% - 32px); background: var(--bar); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); padding: 14px; font-size: 13px; color: #d6d7d9; touch-action: pan-y; }
+.debug.open { display: block; }
+.debug h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
+.debug label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+.debug button { padding: 6px 10px; border-radius: 8px; border: 0; background: var(--chip); color: #fff; font-weight: 500; cursor: pointer; }
+.debug .mono { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+.debug .row { display: flex; gap: 6px; align-items: center; }
+
+/* ============================ MOBILE-FIRST ================================ */
+@media (max-width: 640px) {
+  .hud-top { padding-left: 10px; padding-right: 10px; }
+  .bar { gap: 8px; height: 44px; }
+  .logo { font-size: 19px; }
+  .howbtn { padding: 0 4px; } .howbtn .howtxt { display: none; }
+  .balance .v { font-size: 16px; }
+  .stage { margin: 6px 6px 0; border-radius: 14px; }
+  .hud-bottom { padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .betpanel { grid-template-columns: 148px minmax(0, 1fr); padding: 10px; gap: 8px 10px; }
+  .primary { min-height: 90px; }
+  .primary .pl { font-size: 22px; } .primary .ps { font-size: 16px; }
+  .modal-card { padding: 14px 14px 16px; }
+}
+@media (max-width: 380px) {
+  .logo-text { display: none; }
+  .fair-pill .fp-long { display: none; } .fair-pill .fp-short { display: inline; }
+  .betpanel { grid-template-columns: 132px minmax(0, 1fr); }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .hud-top { padding-top: calc(2px + env(safe-area-inset-top, 0px)); }
+  .bar { height: 38px; } .subbar { height: 28px; }
+  .stage { margin-top: 4px; }
+  .hud-bottom { padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .betpanel {
+    max-width: 820px; grid-template-columns: 170px minmax(0, 1fr) auto; grid-template-areas: "ctl btn aut";
+    padding: 8px; gap: 10px;
+  }
+  .quick { grid-template-columns: repeat(4, 1fr); }
+  .quick button { height: 22px; font-size: 11.5px; }
+  .primary { min-height: 60px; } .primary .pl { font-size: 20px; } .primary .ps { font-size: 15px; }
+  .auto { border-top: 0; padding-top: 0; border-left: 1px solid var(--line); padding-left: 10px; flex-direction: column; align-items: stretch; gap: 4px; }
+  .auto label { flex: none; font-size: 11px; }
+  .banner { padding: 8px 20px 10px; } .banner b { font-size: 32px; } .banner span { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner { transition: opacity 0.2s ease; }
+  .hchip.newest, .modal-card, .balance.bump .v { animation: none; }
+}
+</style>
+</head>
+<body>
+
+  <div class="game-shell">
+    <!-- HEADER: logo · how to play · balance · menu, then recent results -->
+    <header class="hud-top" id="hudTop">
+      <div class="bar">
+        <div class="logo"><span class="logo-egg" aria-hidden="true"></span><span class="logo-text"><span class="l1">EGG</span> BANDIT</span></div>
+        <div class="spacer"></div>
+        <button class="howbtn" id="infoBtn" aria-label="How to play"><span class="q">?</span><span class="howtxt">How to play?</span></button>
+        <div class="balance" id="balanceBox"><span class="k">Balance</span><span class="v" id="balance">$1,000.00</span></div>
+        <button class="iconbtn" id="settingsBtn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="subbar">
+        <div class="history" id="history" aria-label="Recent rounds"></div>
+        <span class="rtp-tag">RTP <span data-rtp>97%</span></span>
+        <button class="fair-pill" id="fairPill" title="Provably fair: check any round"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fp-long">Provably fair</span><span class="fp-short">Fair</span></button>
+      </div>
+    </header>
+
+    <!-- GAME WINDOW: the whole cartoon world is drawn on this canvas -->
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="A caveman bandit sneaks eggs out from under a sleeping dinosaur"></canvas>
+      <div class="banner" id="winBanner" role="status" aria-live="polite"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
+    </main>
+
+    <!-- BET PANEL: amount · quick bets · BET / CASH OUT · auto cash-out -->
+    <footer class="hud-bottom" id="hudBottom">
+      <div class="betpanel">
+        <div class="betctl">
+          <div class="amount">
+            <button class="step" id="betDec" aria-label="Lower bet">−</button>
+            <span class="v" id="betAmount">$5.00</span>
+            <button class="step" id="betInc" aria-label="Raise bet">+</button>
+          </div>
+          <div class="quick" id="quickBets" aria-label="Quick bets"></div>
+        </div>
+
+        <button class="primary is-start" id="primaryBtn">
+          <span class="pl" id="primaryLabel">BET</span>
+          <span class="ps" id="primarySub">$5.00</span>
+          <span class="timer" id="timerBar" aria-hidden="true"></span>
+        </button>
+
+        <div class="auto">
+          <button class="toggle" id="autoToggle" role="switch" aria-checked="false" aria-label="Auto cash out"></button>
+          <label for="autoCashInput">Auto cash out</label>
+          <div class="field"><input type="number" id="autoCashInput" value="2.00" min="1.01" step="0.1" inputmode="decimal" disabled /></div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- HOW TO PLAY -->
+    <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="modal-card">
+        <button class="iconbtn close" id="infoClose" aria-label="Close">✕</button>
+        <h2 id="infoTitle">How to play</h2>
+        <ul class="rules">
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><ellipse cx="21" cy="23" rx="13" ry="16" fill="#f6ecda" stroke="#221710" stroke-width="2"/><rect x="5" y="16" width="32" height="8" rx="4" fill="#221710"/><circle cx="16" cy="20" r="2.2" fill="#fff"/><circle cx="26" cy="20" r="2.2" fill="#fff"/></svg>
+            <span>Tap <b>Bet</b>. The bandit swipes eggs from the sleeping dino, one at a time.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#f2c23a" stroke="#221710" stroke-width="2"/><circle cx="21" cy="21" r="11" fill="none" stroke="#c98a12" stroke-width="2.5"/><path d="M24.5 16.5c-.8-1-2-1.5-3.5-1.5-2 0-3.4 1-3.4 2.6 0 3.6 7 1.8 7 5.4 0 1.7-1.5 2.8-3.6 2.8-1.6 0-2.9-.6-3.7-1.7M21 13v2m0 11v2.5" fill="none" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Every egg grows your multiplier. Tap <b>Cash out</b> to keep your winnings.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#d6f0ff" stroke="#221710" stroke-width="2"/><path d="M13 16a9 9 0 0 1 7-5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M27 29l4 4M31 27l3 1M29 31l1 3" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>A bigger snot bubble means a riskier grab. If it <b>pops</b>, the dino wakes up and you lose the bet.</span>
+          </li>
+        </ul>
+        <div class="tiers" aria-label="Egg types">
+          <div class="tier normal"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f6ecda" stroke="#221710" stroke-width="1.8"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff" transform="rotate(-25 10.5 13)"/></svg><b>Normal</b><span>Small boost<br />Safest grab</span></div>
+          <div class="tier blue"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#4a86e0" stroke="#221710" stroke-width="1.8"/><circle cx="19" cy="24" r="2" fill="#d8e8ff"/><circle cx="12" cy="28" r="1.6" fill="#d8e8ff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#bcd7ff" transform="rotate(-25 10.5 13)"/></svg><b>Blue</b><span>Bigger boost<br />Riskier grab</span></div>
+          <div class="tier golden"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f2c23a" stroke="#221710" stroke-width="1.8"/><path d="M21 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff4b0" transform="rotate(-25 10.5 13)"/></svg><b>Golden</b><span>Huge boost<br />Riskiest grab</span></div>
+        </div>
+        <button class="gotit" id="infoOk">Got it</button>
+        <p class="fine">Demo credits only · <span data-rtp>97%</span> RTP · Provably fair · Space bar plays and cashes out</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS + GAME INFO -->
+    <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="modal-card settings-card">
+        <button class="iconbtn close" id="setClose" aria-label="Close">✕</button>
+        <h2 id="setTitle">Settings</h2>
+        <div class="set-cols">
+        <div class="set-list">
+          <div class="set-row"><span>Sound<small>All game sounds</small></span><button class="toggle on" id="setSound" role="switch" aria-checked="true" aria-label="Sound"></button></div>
+          <div class="set-row"><span>Music<small>The sneaky background tune</small></span><button class="toggle on" id="setMusic" role="switch" aria-checked="true" aria-label="Music"></button></div>
+          <div class="set-row"><span>Screen shake<small>Wobble on big moments</small></span><button class="toggle on" id="setShake" role="switch" aria-checked="true" aria-label="Screen shake"></button></div>
+          <div class="set-row"><span>Game speed<small id="speedHint">0.8s to decide between grabs</small></span>
+            <div class="seg" role="group" aria-label="Game speed"><button data-speed="0" aria-pressed="false">Relaxed</button><button data-speed="1" aria-pressed="true">Fast</button><button data-speed="2" aria-pressed="false">Turbo</button></div>
+          </div>
+        </div>
+        <section>
+        <h3>Game info</h3>
+        <div class="facts">
+          <div class="fact"><b id="factMaxWin">10,000×</b><span>Max win</span></div>
+          <div class="fact"><b id="factMinBet">$0.50</b><span>Min bet</span></div>
+          <div class="fact"><b id="factMaxBet">$100</b><span>Max bet</span></div>
+        </div>
+        <button class="fair-row" id="setFair"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Provably fair</b><small>Check the seeds behind any round</small></span><span class="chev" aria-hidden="true">›</span></button>
+        </section>
+        </div>
+        <div class="modal-actions">
+          <button class="btn2" id="setRules">How to play</button>
+          <button class="btn2" id="setReset">Reset balance</button>
+        </div>
+        <button class="gotit" id="setDone">Done</button>
+        <p class="fine">Demo credits only. No real money is involved.</p>
+      </div>
+    </div>
+
+    <!-- PROVABLY FAIR: seeds + round checker -->
+    <div class="modal" id="fairModal" role="dialog" aria-modal="true" aria-labelledby="fairTitle">
+      <div class="modal-card fair-card">
+        <button class="iconbtn close" id="fairClose" aria-label="Close">✕</button>
+        <h2 id="fairTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Provably fair</h2>
+        <div class="fair-cols">
+          <section>
+            <p class="lead">Every egg is decided by seeds you can check. Once you bet, the result is locked in.</p>
+            <ol class="fair-steps">
+              <li><span><b>Locked in.</b> Before you bet, the game picks a secret server seed and shows you its SHA-256 hash.</span></li>
+              <li><span><b>Mixed with yours.</b> Your client seed and the round number (nonce) go into every result.</span></li>
+              <li><span><b>Revealed.</b> Change seeds to reveal the old server seed, then check any past round.</span></li>
+            </ol>
+            <div class="seed-box">
+              <div><span class="lbl">Server seed hash (active)</span>
+                <div class="hash-row"><span class="mono boxed" id="fairHash"></span><button class="mini" id="fairCopy">Copy</button></div></div>
+              <div><label class="lbl" for="fairClient">Client seed</label>
+                <div class="hash-row"><input class="seed-input mono" id="fairClient" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" /><button class="mini" id="fairRandom">Random</button></div></div>
+              <div><span class="lbl">Next round's nonce</span><span class="mono" id="fairNonce">0</span></div>
+              <button class="btn2" id="fairRotate">Change seeds</button>
+              <p class="hint" id="fairHint">Reveals the active server seed and starts a new pair with the client seed above.</p>
+            </div>
+          </section>
+          <section>
+            <h3>Check a round</h3>
+            <div class="fair-rounds" id="fairRounds"></div>
+            <details class="how">
+              <summary>How results are calculated</summary>
+              <p>Each round uses a stream of numbers from</p>
+              <p class="mono boxed">HMAC_SHA256(server_seed, client_seed + ":" + nonce + ":" + cursor)</p>
+              <p>with cursor 0, 1, 2… Every 32-byte result gives 8 numbers between 0 and 1, from 4 bytes each: b0/256 + b1/256² + b2/256³ + b3/256⁴. Each egg uses 3 of them, in order:</p>
+              <ol>
+                <li><b>Egg type</b>, using the odds for that egg's position.</li>
+                <li><b>Jump</b>: the multiplier grows by a factor inside that type's range.</li>
+                <li><b>Catch roll</b>: the grab works if it is below the catch chance. Egg 1: <span data-rtp>97%</span> ÷ new multiplier. Later eggs: old multiplier ÷ new multiplier.</li>
+              </ol>
+              <table class="how-table" id="howOdds"></table>
+              <table class="how-table" id="howJumps"></table>
+              <p>The server seed hash is SHA-256 of the server seed text.</p>
+            </details>
+          </section>
+        </div>
+        <button class="gotit" id="fairDone">Done</button>
+      </div>
+    </div>
+
+    <!-- DEBUG (press D) -->
+    <div class="debug" id="debug">
+      <h3>Debug / QA</h3>
+      <label><input type="checkbox" id="dbgForceWin" /> Force every grab to succeed</label>
+      <label><input type="checkbox" id="dbgForceLoss" /> Force next grab to fail</label>
+      <div class="row" style="margin-top:8px;gap:10px">
+        <button id="dbgReset">Reset balance</button>
+        <button id="dbgClose">Close</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="dbgSim">▶ Run 500k-round RTP simulation</button>
+      </div>
+      <div class="mono" id="dbgSimOut" style="margin-top:6px;min-height:16px"></div>
+      <div class="mono" id="dbgRtp">pair 1 · nonce 0 · rounds: 0 · live RTP: 0.00%</div>
+    </div>
+
+  </div>
+
+<script>
+"use strict";
+(function(){
+
+/* ===== src/config.js ===== */
+/* =============================================================================
+ * EGG BANDIT  —  CENTRAL CONFIGURATION
+ * -----------------------------------------------------------------------------
+ * SINGLE SOURCE OF TRUTH for all game mathematics, egg classes and timings.
+ * Tuning RTP / volatility / rarity / speed happens HERE and nowhere else.
+ *
+ * ---------------------------------------------------------------------------
+ * THE MATH MODEL  —  "reveal-before-risk" ladder  (read before editing numbers)
+ * ---------------------------------------------------------------------------
+ * The player climbs an egg ladder. Before every risk the next egg is REVEALED:
+ * its class (Normal / Blue / Golden) and its exact multiplier increment Δ. The
+ * player holds M(n-1); the revealed egg would take them to M(n) = M(n-1) + Δ.
+ * They may CASH OUT (bank bet·M(n-1)) or attempt the egg. A failed attempt
+ * loses the whole round.
+ *
+ * The probability of CATCHING the revealed egg is derived from its own value:
+ *
+ *        p(1) = RTP_TARGET / M(1)            (house edge lives on the 1st catch)
+ *        p(n) = M(n-1) / M(n)   for n >= 2   (every later step is EV-neutral)
+ *
+ * Why this is exactly right for the reveal mechanic:
+ *   • S(n) = p(1)·p(2)···p(n) = RTP_TARGET / M(n)  telescopes, so
+ *     RTP(n) = S(n)·M(n) = RTP_TARGET at EVERY cash-out level, for ANY sequence
+ *     of egg values. RTP is path-independent — no strategy beats or dips below
+ *     the target. (Proven analytically + by 1e6-round Monte-Carlo.)
+ *   • p(n) = 1 / (1 + Δ/M(n-1)): the BIGGER the revealed reward, the LOWER the
+ *     catch chance. A Golden egg is genuinely, mathematically more dangerous —
+ *     the reveal shows the reward and the risk rises with it automatically.
+ *     That is the entire emotional design ("do I risk all of this?") falling
+ *     straight out of a provably-fair model.
+ *
+ * Because Δ is drawn PER STEP from the egg-class table, the ladder is no longer
+ * a fixed list — it is generated live and revealed one rung at a time.
+ * ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+ * EGG CLASSES  —  the three visually-unmistakable tiers.
+ * `delta` is the multiplier the egg ADDS if caught (min..max, uniform).
+ * Purely a reward table; catch-probability is derived from Δ by the math above,
+ * so these ranges are safe to retune for volatility without breaking RTP.
+ * ------------------------------------------------------------------------- */
+const EGG_CLASSES = {
+  normal: { label: 'NORMAL EGG', growth: [0.05, 0.14], tint: 'ivory'  },
+  blue:   { label: 'BLUE EGG',   growth: [0.22, 0.60], tint: 'cobalt' },
+  golden: { label: 'GOLDEN EGG', growth: [0.90, 3.00], tint: 'gold'   },
+};
+
+/* ---------------------------------------------------------------------------
+ * RARITY  —  class draw weights, which RAMP with the ladder level so Goldens
+ * are a rare mid/late-round event (the signature moment), never a turn-1 fizzle.
+ * `level` is the egg number about to be revealed (1-indexed). Egg 1 is forced
+ * Normal so the house edge always lands on a gentle first catch.
+ * Each row is normalised at draw time — the raw numbers need not sum to 1.
+ * ------------------------------------------------------------------------- */
+const RARITY = {
+  weightsFor(level) {
+    if (level <= 1) return { normal: 1,    blue: 0,    golden: 0    };
+    if (level === 2) return { normal: 0.80, blue: 0.20, golden: 0    };
+    if (level <= 4) return { normal: 0.62, blue: 0.32, golden: 0.06 };
+    if (level <= 7) return { normal: 0.52, blue: 0.36, golden: 0.12 };
+    return              { normal: 0.44, blue: 0.38, golden: 0.18 };
+  },
+};
+
+/* ---------------------------------------------------------------------------
+ * CORE MATH KNOBS
+ * ------------------------------------------------------------------------- */
+const MATH = {
+  RTP_TARGET: 0.97,   // theoretical Return-To-Player at EVERY cash-out level
+  BASE_MULT: 1.00,    // multiplier before any egg is caught
+  MAX_MULT: 10000.0,  // provably-fair max-win cap (effectively unlimited in play)
+  MAX_EGGS: 90,       // long ladder; multiplicative growth carries the height
+  // Post-cash-out celebration only (cosmetic): a caught egg hatches a baby dino.
+  HATCH_AFTER_CASHOUT_CHANCE: 0.16,
+};
+
+/* ---------------------------------------------------------------------------
+ * ECONOMY / DEMO CREDITS  (virtual only — no real money anywhere)
+ * ------------------------------------------------------------------------- */
+const ECONOMY = {
+  START_BALANCE: 1000.0,
+  BET_STEPS: [0.5, 1, 2, 5, 10, 25, 50, 100],
+  DEFAULT_BET_INDEX: 3,          // -> 5.00
+  CURRENCY: '$',
+  MAX_HISTORY: 14,
+};
+
+/* ---------------------------------------------------------------------------
+ * ANIMATION & PACING (milliseconds).  Snappy, crash-game feel.
+ * The RNG result is decided at REVEAL, before any animation — these only
+ * affect feel, never outcome.
+ * ------------------------------------------------------------------------- */
+const TIMINGS = {
+  revealInMs: 300,        // egg pops into the dino's paw + info animates in
+  decisionWindowMs: 1600, // time to CASH OUT before the bandit throws his rope (1.3-1.8s)
+  eggWindupMs: 220,       // brief rope throw wind-up
+  eggFlightMs: 520,       // rope flies out and pulls the egg back
+  goldenFlightBonusMs: 140, // goldens fly a touch longer (more drama)
+  catchPopMs: 380,        // squash/stretch + particles on a good catch
+  firstEggBeatMs: 620,    // brief anticipation on egg 1 (nothing to cash yet)
+  cashoutAnimMs: 1500,    // bandit grabs basket and bolts
+  failAnimMs: 2200,       // rope snap, bag the dinosaur, then haul it away
+  betweenRoundsMs: 600,   // settle back to idle
+};
+
+/* ---------------------------------------------------------------------------
+ * VOLATILITY PRESETS — quick swaps for pitch demos. Each rewrites the class
+ * growth-factor ranges; RTP stays pinned at RTP_TARGET at every level.
+ * ------------------------------------------------------------------------- */
+const VOLATILITY_PRESETS = {
+  low:    { normal: [0.04, 0.10], blue: [0.16, 0.40], golden: [0.60, 1.60] },
+  medium: { normal: [0.05, 0.14], blue: [0.22, 0.60], golden: [0.90, 3.00] },
+  high:   { normal: [0.06, 0.20], blue: [0.30, 0.90], golden: [1.40, 5.00] },
+};
+function applyVolatilityPreset(name) {
+  const p = VOLATILITY_PRESETS[name];
+  if (!p) throw new Error('Unknown volatility preset: ' + name);
+  for (const k in p) EGG_CLASSES[k].growth = [...p[k]];
+  return true;
+}
+
+/* ===========================================================================
+ * DERIVATION — the live ladder generator. Do not edit unless changing the model.
+ * ========================================================================= */
+
+/** Weighted pick from a {key: weight} map using r in [0,1). */
+function weightedPick(weights, r) {
+  let sum = 0; for (const k in weights) sum += weights[k];
+  let t = r * sum;
+  for (const k in weights) { t -= weights[k]; if (t <= 0) return k; }
+  return Object.keys(weights)[0];
+}
+
+/**
+ * Reveal the next egg given the current multiplier and level (1-indexed).
+ * MULTIPLICATIVE model: each caught egg scales the multiplier by (1 + k), where
+ * k is the egg class's growth factor. That makes the per-egg catch chance
+ * p = prevMult/toMult = 1/(1+k) — constant per class — so the multiplier grows
+ * geometrically and is effectively unbounded, while a bigger jump (Golden, big
+ * k) automatically carries a lower catch chance. The house edge lives entirely
+ * on egg 1 via p(1) = RTP/M(1); every later step is EV-neutral, so the RTP
+ * telescopes to exactly RTP_TARGET at every cash-out level, for ANY sequence.
+ * Returns { cls, delta, fromMult, toMult, pSurvive, isMaxWin }.
+ */
+function revealEgg(prevMult, level, rng, math = MATH) {
+  const cls = weightedPick(RARITY.weightsFor(level), rng.nextFloat());
+  const [lo, hi] = EGG_CLASSES[cls].growth;
+  const k = lo + rng.nextFloat() * (hi - lo);
+  let toMult = prevMult * (1 + k);
+  let isMaxWin = false;
+  if (toMult >= math.MAX_MULT) { toMult = math.MAX_MULT; isMaxWin = true; }
+  const delta = toMult - prevMult;
+  const pSurvive = level === 1 ? math.RTP_TARGET / toMult : prevMult / toMult;
+  return { cls, delta, fromMult: prevMult, toMult, pSurvive, isMaxWin };
+}
+
+/** A light "model" object kept for compatibility + UI danger scaling. */
+const MODEL = {
+  base: MATH.BASE_MULT,
+  maxMult: MATH.MAX_MULT,
+  maxLevel: MATH.MAX_EGGS,
+  rtpTarget: MATH.RTP_TARGET,
+  revealEgg,
+};
+
+/** Accumulated "how high are the stakes" tension (0..1) from a multiplier —
+ *  drives colour, mood, audio, meter. Log-scaled so it climbs perceptibly
+ *  across the now-unbounded range. Per-decision risk is handled separately
+ *  from the revealed egg's survival chance. */
+function dangerFromMult(m) {
+  const hot = 50; // multiplier that reads as ~full accumulated tension
+  const t = Math.log(Math.max(1, m)) / Math.log(hot);
+  return Math.max(0, Math.min(1, t));
+}
+/* ===== src/rng.js ===== */
+/* =============================================================================
+ * RNG  —  deterministic (seeded) and normal random sources.
+ *
+ * The game and the simulation share this file so a seed reproduces identical
+ * rounds in both. Uses mulberry32: tiny, fast, good enough for a demo and for
+ * reproducible QA. NOT a certified/cryptographic RNG — production would swap in
+ * a certified provider behind the same tiny interface (nextFloat()).
+ * ========================================================================== */
+
+/** mulberry32 — 32-bit seeded PRNG returning floats in [0, 1). */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Turn a string into a 32-bit seed (xfnv1a-ish). */
+function hashSeed(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Create an RNG source.
+ *   createRng()                -> normal random (Math.random)
+ *   createRng({ seed: 12345 }) -> deterministic
+ *   createRng({ seed: 'abc' }) -> deterministic (hashed)
+ * Exposes nextFloat() and the resolved numeric seed (or null when unseeded).
+ */
+function createRng(opts = {}) {
+  const { seed = null } = opts;
+  if (seed === null || seed === undefined || seed === '') {
+    return { nextFloat: Math.random, seed: null, seeded: false };
+  }
+  const numericSeed = typeof seed === 'number' ? seed >>> 0 : hashSeed(String(seed));
+  const gen = mulberry32(numericSeed);
+  return { nextFloat: gen, seed: numericSeed, seeded: true };
+}
+
+
+/* ===== src/gameState.js ===== */
+/* =============================================================================
+ * GAME STATE  —  pure, DOM-free round logic (the "reveal-before-risk" engine).
+ *
+ * Knows nothing about canvas, audio or the browser. This is the SAME engine the
+ * Monte-Carlo simulation runs, which is what makes the reported RTP trustworthy:
+ * the thing we simulate IS the thing we play.
+ *
+ * Round shape:  bet → REVEAL egg (RNG fires here) → decide → attempt → catch →
+ * REVEAL next → ... The reveal exposes the egg's CLASS and VALUE only; whether
+ * it will actually be caught is decided at reveal time but stays hidden until
+ * the flight animation "plays back" the predetermined result. Player reflex
+ * never changes an outcome.
+ * ========================================================================== */
+
+
+const PHASES = Object.freeze({
+  IDLE:      'IDLE',      // between rounds, ready to bet
+  REVEAL:    'REVEAL',    // next egg shown; player may CASH OUT (if holding) or wait
+  LAUNCHING: 'LAUNCHING', // egg in flight, outcome already decided
+  CASHED_OUT:'CASHED_OUT',
+  CRACKED:   'CRACKED',   // failed a step; round lost
+});
+
+/**
+ * @param {object} deps
+ * @param {object} deps.model   MODEL (exposes revealEgg + maxMult/maxLevel)
+ * @param {object} deps.rng     result of createRng()
+ * @param {object} deps.economy ECONOMY config
+ */
+function createGame({ model, rng, economy }) {
+  const state = {
+    phase: PHASES.IDLE,
+    balance: economy.START_BALANCE,
+    bet: 0,
+    level: 0,             // eggs currently in the basket (0 = none)
+    multiplier: MATH.BASE_MULT, // current cash-out multiplier
+    reveal: null,         // the revealed-but-not-yet-attempted egg (see revealNextEgg)
+    stack: [],            // classes of eggs banked so far, in order
+    lastResult: null,     // summary of the round that just ended
+    history: [],          // recent rounds (most-recent first)
+    autoCashOut: null,    // multiplier target, or null
+    autoEscapeEggs: null,  // OPTIONAL alt-mode: auto-escape after N eggs (not in UI yet)
+    debug: { forceWin: false, forceLoss: false },
+    stats: { rounds: 0, wagered: 0, returned: 0 },
+  };
+
+  /** Current potential return if the player cashes out right now. */
+  function potentialReturn() {
+    return state.level === 0 ? 0 : round2(state.bet * state.multiplier);
+  }
+  /** Potential return IF the currently-revealed egg is caught. */
+  function revealReturn() {
+    return state.reveal ? round2(state.bet * state.reveal.toMult) : 0;
+  }
+
+  /** Begin a round. Deducts the bet. Returns false if it can't start. */
+  function startRound(bet) {
+    if (![PHASES.IDLE, PHASES.CASHED_OUT, PHASES.CRACKED].includes(state.phase)) return false;
+    if (bet <= 0 || bet > state.balance) return false;
+
+    state.balance = round2(state.balance - bet);
+    state.bet = bet;
+    state.level = 0;
+    state.multiplier = MATH.BASE_MULT;
+    state.reveal = null;
+    state.stack = [];
+    state.lastResult = null;
+    state.phase = PHASES.IDLE;
+    state.stats.rounds += 1;
+    state.stats.wagered = round2(state.stats.wagered + bet);
+    return true;
+  }
+
+  /**
+   * REVEAL the next egg. This is where the RNG fires. Moves IDLE/REVEAL(post-catch)
+   * into REVEAL with a fresh `state.reveal`. Whether the egg will be caught is
+   * decided now and stored, hidden, on `reveal.success`.
+   * Returns the reveal object, or null if the ladder is topped out.
+   */
+  function revealNextEgg() {
+    if (![PHASES.IDLE, PHASES.REVEAL].includes(state.phase)) return null;
+    if (state.level >= model.maxLevel) return null;
+
+    const nextLevel = state.level + 1;
+    const r = model.revealEgg(state.multiplier, nextLevel, rng, MATH);
+
+    let success;
+    if (state.debug.forceWin) success = true;
+    else if (state.debug.forceLoss) success = false;
+    else success = rng.nextFloat() < r.pSurvive;
+
+    state.reveal = {
+      level: nextLevel,
+      cls: r.cls,
+      delta: round2(r.delta),
+      fromMult: r.fromMult,
+      toMult: r.toMult,
+      pSurvive: r.pSurvive,
+      isMaxWin: r.isMaxWin,
+      success,
+    };
+    state.phase = PHASES.REVEAL;
+    return state.reveal;
+  }
+
+  /** Commit to attempting the revealed egg: REVEAL -> LAUNCHING (no RNG here). */
+  function launchRevealed() {
+    if (state.phase !== PHASES.REVEAL || !state.reveal) return null;
+    state.phase = PHASES.LAUNCHING;
+    return state.reveal;
+  }
+
+  /**
+   * Resolve the egg in flight (call when the flight animation ends).
+   * Success -> back to REVEAL-ready (level bumped) or forced max-win cash-out.
+   * Failure -> CRACKED.
+   */
+  function resolveEgg() {
+    if (state.phase !== PHASES.LAUNCHING || !state.reveal) return null;
+    const o = state.reveal;
+
+    if (!o.success) {
+      state.reveal = null;
+      return finishCrack(o.level);
+    }
+
+    state.level = o.level;
+    state.multiplier = o.toMult;
+    state.stack.push(o.cls);
+    state.reveal = null;
+
+    if (o.isMaxWin) return cashOut(true); // top of the ladder = max win
+    // Ready to reveal the next egg; phase parked at REVEAL-ready via IDLE-guard.
+    state.phase = PHASES.REVEAL; // sentinel: "holding, awaiting next reveal"
+    return { type: 'catch', level: state.level, multiplier: state.multiplier, cls: o.cls };
+  }
+
+  /** Cash out the current basket. `forced` marks a max-level auto-cash. */
+  function cashOut(forced = false) {
+    if (state.level === 0) return null;
+    if (state.phase === PHASES.LAUNCHING && !forced) return null; // can't cash mid-flight
+    const payout = potentialReturn();
+    const hatched = Math.random() < MATH.HATCH_AFTER_CASHOUT_CHANCE; // cosmetic only
+
+    state.balance = round2(state.balance + payout);
+    state.stats.returned = round2(state.stats.returned + payout);
+    state.reveal = null;
+    state.phase = PHASES.CASHED_OUT;
+    state.lastResult = {
+      type: 'cashout', bet: state.bet, level: state.level,
+      multiplier: state.multiplier, payout, forced, hatched,
+    };
+    pushHistory(state.lastResult);
+    return state.lastResult;
+  }
+
+  function finishCrack(atLevel) {
+    state.phase = PHASES.CRACKED;
+    state.lastResult = {
+      type: 'crack', bet: state.bet,
+      level: state.level,   // eggs banked before this fail
+      crackedAt: atLevel,   // the egg that broke
+      multiplier: state.multiplier,
+      payout: 0,
+    };
+    pushHistory(state.lastResult);
+    return state.lastResult;
+  }
+
+  function pushHistory(result) {
+    state.history.unshift({
+      type: result.type,
+      multiplier: result.type === 'cashout' ? result.multiplier : 0,
+      crackedAt: result.crackedAt ?? null,
+      level: result.level,
+      bet: result.bet,
+      payout: result.payout,
+    });
+    if (state.history.length > economy.MAX_HISTORY) state.history.pop();
+  }
+
+  function returnToIdle() {
+    if ([PHASES.CASHED_OUT, PHASES.CRACKED].includes(state.phase)) {
+      state.phase = PHASES.IDLE;
+      state.level = 0;
+      state.multiplier = MATH.BASE_MULT;
+      state.reveal = null;
+      state.stack = [];
+    }
+  }
+
+  function setAutoCashOut(mult) { state.autoCashOut = mult && mult > 1 ? mult : null; }
+
+  /** Auto-cash trigger: during REVEAL, if HOLDING enough already. Checked before
+   *  the revealed egg would be attempted, so it banks the safe multiplier. */
+  function shouldAutoCashOut() {
+    return (
+      state.phase === PHASES.REVEAL && state.level >= 1 &&
+      state.autoCashOut != null && state.multiplier >= state.autoCashOut
+    );
+  }
+
+  function resetBalance() {
+    state.balance = economy.START_BALANCE;
+    state.stats = { rounds: 0, wagered: 0, returned: 0 };
+    state.history = [];
+  }
+
+  return {
+    state,
+    potentialReturn, revealReturn,
+    startRound, revealNextEgg, launchRevealed, resolveEgg, cashOut,
+    returnToIdle, setAutoCashOut, shouldAutoCashOut, resetBalance,
+  };
+}
+
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+/* ---------------------------------------------------------------------------
+ * HEADLESS SIMULATION  —  runs the pure engine with no DOM. Used by the debug
+ * panel's "verify RTP" button to demonstrate the model on the fly. Strategy is
+ * randomised per round so the reported RTP proves no strategy beats the target.
+ * ------------------------------------------------------------------------- */
+function simulateRTP(rounds, seedStr) {
+  const rng = createRng(seedStr ? { seed: seedStr } : {});
+  let wagered = 0, returned = 0;
+  const mix = { normal: 0, blue: 0, golden: 0 };
+  let hits = 0, busts = 0, maxWins = 0, topMult = 0;
+  for (let i = 0; i < rounds; i++) {
+    const bet = 1; wagered += bet;
+    let m = MATH.BASE_MULT, level = 0;
+    const patience = 1 + Math.floor(rng.nextFloat() * rng.nextFloat() * 22);
+    for (;;) {
+      level++;
+      if (level > MATH.MAX_EGGS) { returned += bet * m; break; }
+      const e = revealEgg(m, level, rng, MATH);
+      mix[e.cls]++;
+      if (level > 1 && level - 1 >= patience) { returned += bet * m; hits++; break; }
+      if (rng.nextFloat() >= e.pSurvive) { busts++; break; } // crack -> lose all
+      m = e.toMult;
+      if (m > topMult) topMult = m;
+      if (e.isMaxWin) { returned += bet * m; maxWins++; break; }
+    }
+  }
+  const tot = mix.normal + mix.blue + mix.golden || 1;
+  return {
+    rounds, rtp: returned / wagered,
+    mix: { normal: mix.normal / tot, blue: mix.blue / tot, golden: mix.golden / tot },
+    hits, busts, maxWins, maxMult: Math.round(topMult * 100) / 100,
+  };
+}
+/* ===== src/fair.js ===== */
+/* =============================================================================
+ * PROVABLY FAIR  —  commit / reveal seeds (HMAC-SHA256) that anyone can check.
+ *
+ *   server seed : 32 random bytes as hex. Its SHA-256 hash is shown BEFORE any
+ *                 bet (the commitment); the seed stays secret while in use.
+ *   client seed : chosen by the player and mixed into every result.
+ *   nonce       : round counter for the current seed pair (0, 1, 2 …).
+ *
+ *   digest(cursor) = HMAC_SHA256(key = server seed, msg = `${client}:${nonce}:${cursor}`)
+ *   Each 32-byte digest yields 8 floats in [0, 1), 4 bytes each:
+ *       f = b0/256 + b1/256² + b2/256³ + b3/256⁴
+ *   The engine draws them in order; every egg uses 3: type, jump size, catch roll.
+ *
+ * Changing seeds reveals the old server seed, so any past round can be replayed
+ * through the same engine code (revealEgg) and compared with what happened.
+ * SHA-256 and HMAC are implemented synchronously here, so the engine's
+ * nextFloat() stays synchronous and it also works outside secure contexts.
+ * NOTE: this demo keeps the house's server seed in the page. A live deployment
+ * keeps it on the server and runs the same derivation there.
+ * ========================================================================== */
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+/** SHA-256 of a byte array → 32-byte Uint8Array. */
+function sha256(msg) {
+  const len = msg.length, padded = ((len + 9 + 63) >> 6) << 6;
+  const m = new Uint8Array(padded);
+  m.set(msg); m[len] = 0x80;
+  const dv = new DataView(m.buffer);
+  dv.setUint32(padded - 8, Math.floor(len / 0x20000000));   // bit length, high word
+  dv.setUint32(padded - 4, (len << 3) >>> 0);                // bit length, low word
+  const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const w = new Uint32Array(64);
+  for (let o = 0; o < padded; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      w[i] = (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) +
+             (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10)) + w[i - 16] + w[i - 7];
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + SHA256_K[i] + w[i]) | 0;
+      const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) odv.setUint32(i * 4, H[i]);
+  return out;
+}
+
+/** HMAC-SHA256(key, msg) over byte arrays → 32-byte Uint8Array. */
+function hmacSha256(key, msg) {
+  if (key.length > 64) key = sha256(key);
+  const inner = new Uint8Array(64 + msg.length), outer = new Uint8Array(96);
+  for (let i = 0; i < 64; i++) { const k = key[i] || 0; inner[i] = k ^ 0x36; outer[i] = k ^ 0x5c; }
+  inner.set(msg, 64);
+  outer.set(sha256(inner), 64);
+  return sha256(outer);
+}
+
+const TEXT_ENC = new TextEncoder();
+const utf8 = (s) => TEXT_ENC.encode(String(s));
+const toHex = (bytes) => Array.from(bytes, (x) => x.toString(16).padStart(2, '0')).join('');
+const CLIENT_SEED_RE = /^[A-Za-z0-9_-]{1,32}$/;
+
+/** The float stream for one round: HMAC digests cut into 4-byte floats. */
+function fairStream(serverSeed, clientSeed, nonce) {
+  const key = utf8(serverSeed);
+  let cursor = 0, buf = null, i = 8;
+  return function nextFloat() {
+    if (i >= 8) { buf = hmacSha256(key, utf8(`${clientSeed}:${nonce}:${cursor++}`)); i = 0; }
+    const o = 4 * i++;
+    return buf[o] / 256 + buf[o + 1] / 65536 + buf[o + 2] / 16777216 + buf[o + 3] / 4294967296;
+  };
+}
+
+/**
+ * Seed-pair manager. `rng` plugs straight into createGame(): the engine keeps
+ * calling rng.nextFloat() and never knows the numbers come from seeds.
+ * The active server seed never leaves this closure until it is rotated out.
+ */
+function createFairness() {
+  const randomHex = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return toHex(b); };
+  const hashOf = (seed) => toHex(sha256(utf8(seed)));
+  let pairId = 1, serverSeed = randomHex(32), serverHash = hashOf(serverSeed), clientSeed = randomHex(8), nonce = 0;
+  const revealed = [];   // retired pairs: { pairId, serverSeed, serverHash, clientSeed, rounds }
+  let stream = null;
+
+  /** Start a round: fixes its (seed pair, nonce) and returns the ticket to keep with the result. */
+  function beginRound() {
+    stream = fairStream(serverSeed, clientSeed, nonce);
+    const ticket = { pairId, serverHash, clientSeed, nonce };
+    nonce += 1;
+    return ticket;
+  }
+  /** Retire the current pair: reveal its server seed, commit to a fresh one. */
+  function rotate(nextClientSeed) {
+    revealed.unshift({ pairId, serverSeed, serverHash, clientSeed, rounds: nonce });
+    if (revealed.length > 30) revealed.pop();
+    pairId += 1; serverSeed = randomHex(32); serverHash = hashOf(serverSeed);
+    clientSeed = nextClientSeed; nonce = 0; stream = null;
+  }
+  const revealedSeed = (id) => { const r = revealed.find((p) => p.pairId === id); return r ? r.serverSeed : null; };
+
+  return {
+    rng: { nextFloat: () => { if (!stream) beginRound(); return stream(); }, seed: null, seeded: true },
+    current: () => ({ pairId, serverHash, clientSeed, nonce }),
+    beginRound, rotate, revealedSeed, hashOf,
+    randomClientSeed: () => randomHex(8),
+  };
+}
+
+/**
+ * Replay a round from its seeds through the SAME engine function the game uses
+ * (revealEgg), drawing floats in the same order as gameState.revealNextEgg:
+ * type + jump inside revealEgg, then the catch roll.
+ */
+function replayRound(serverSeed, clientSeed, nonce, reveals) {
+  const rng = { nextFloat: fairStream(serverSeed, clientSeed, nonce) };
+  const eggs = [];
+  let m = MATH.BASE_MULT;
+  for (let level = 1; level <= reveals; level++) {
+    const e = revealEgg(m, level, rng, MATH);
+    const caught = rng.nextFloat() < e.pSurvive;
+    eggs.push({ level, cls: e.cls, fromMult: m, toMult: e.toMult, pSurvive: e.pSurvive, caught, isMaxWin: e.isMaxWin });
+    if (!caught || e.isMaxWin) break;
+    m = e.toMult;
+  }
+  return eggs;
+}
+
+/* ===== src/audio.js ===== */
+/* =============================================================================
+ * AUDIO  —  fully synthesized cues via the Web Audio API (no asset files).
+ *
+ * Every sound is generated procedurally so the prototype ships with zero binary
+ * dependencies. Intensity scales with the current egg level (see setTension()):
+ * the catch "ping" climbs in pitch and a heartbeat fades in as danger rises.
+ * mute() / unmute() cut the master gain.
+ * ========================================================================== */
+
+function createAudio() {
+  let ctx = null;
+  let master = null;      // final output gain (post-limiter)
+  let dry = null;         // dry bus -> limiter
+  let wet = null;         // reverb return -> limiter (light — keeps it punchy)
+  let verb = null;
+  let muted = false;
+  let music = true;       // background tiptoe bed on/off (independent of master mute)
+  let tension = 0;        // 0..1, driven by the game (level / maxLevel)
+  let engine = null;      // cheeky "tiptoe" sneak loop that speeds up with danger
+
+  function ensure() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+
+    // A gentle limiter so the goofy stacked cues stay punchy, never harsh.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.knee.value = 24;
+    comp.ratio.value = 3.2; comp.attack.value = 0.003; comp.release.value = 0.2;
+
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    comp.connect(master).connect(ctx.destination);
+
+    dry = ctx.createGain(); dry.gain.value = 1.0; dry.connect(comp);
+    wet = ctx.createGain(); wet.gain.value = 0.6;   // just a touch of room
+    verb = ctx.createConvolver(); verb.buffer = makeImpulse(1.2, 3.2);
+    verb.connect(wet).connect(comp);
+  }
+
+  function makeImpulse(seconds, decay) {
+    const rate = ctx.sampleRate, len = Math.floor(rate * seconds);
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+
+  // Browsers require a user gesture before audio can start.
+  function resume() {
+    ensure();
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+
+  function now() { return ctx.currentTime; }
+
+  function sendVerb(node, amt) { if (amt > 0) { const s = ctx.createGain(); s.gain.value = amt; node.connect(s); s.connect(verb); } }
+
+  // One oscillator voice. `verbAmt` (0..1) sends a copy into the reverb bus.
+  function tone({ freq = 440, dur = 0.15, type = 'sine', gain = 0.3, attack = 0.005, decay = null, slideTo = null, when = 0, verbAmt = 0.12, detune = 0 }) {
+    if (!ctx || muted) return;
+    const t0 = now() + when;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.detune.value = detune;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + (decay ?? dur));
+    osc.connect(g); g.connect(dry); sendVerb(g, verbAmt);
+    osc.start(t0);
+    osc.stop(t0 + (decay ?? dur) + 0.02);
+  }
+
+  function noise({ dur = 0.2, gain = 0.3, type = 'highpass', freq = 800, when = 0, verbAmt = 0.08 }) {
+    if (!ctx || muted) return;
+    const t0 = now() + when;
+    const frames = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, frames, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter).connect(g); g.connect(dry); sendVerb(g, verbAmt);
+    src.start(t0);
+    src.stop(t0 + dur);
+  }
+
+  // Cartoon rubber-band BOING — pitch springs and wobbles as it settles.
+  function boing({ base = 180, dur = 0.3, gain = 0.22, when = 0, wob = 7, type = 'sine' }) {
+    if (!ctx || muted) return;
+    const t0 = now() + when;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    const N = 40, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const p = i / (N - 1), env = Math.pow(1 - p, 1.4);
+      curve[i] = base * (1 + env * Math.sin(p * wob * Math.PI) * 1.3) + 40;
+    }
+    osc.frequency.setValueCurveAtTime(curve, t0, dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(dry); sendVerb(g, 0.16);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+
+  // The all-time comedy fail: womp — womp — womp — wooomp.
+  function sadTrombone() {
+    if (!ctx || muted) return;
+    const notes = [311.13, 293.66, 277.18, 246.94]; // Eb4 D4 C#4 B3, walking down
+    notes.forEach((f, i) => {
+      const when = i * 0.26, long = i === notes.length - 1, d = long ? 0.55 : 0.26;
+      // brassy sawtooth bent downward = the "waaah"
+      tone({ freq: f * 1.05, slideTo: f * 0.9, dur: d, type: 'sawtooth', gain: 0.2, when, verbAmt: 0.12, attack: 0.02, detune: 6 });
+      // body an octave below so it sounds like an actual trombone, not a beep
+      tone({ freq: f * 0.5 * 1.05, slideTo: f * 0.5 * 0.9, dur: d, type: 'triangle', gain: 0.13, when, verbAmt: 0.1, attack: 0.02 });
+    });
+  }
+
+  // Warm, rounded pizzicato pluck (filtered — NOT a raw chiptune blip). Used for
+  // the sneaking bassline so the bed sounds playful-tense instead of pixelly.
+  function pluck({ freq = 220, dur = 0.18, gain = 0.12, when = 0, verbAmt = 0.08 }) {
+    if (!ctx || muted) return;
+    const t0 = now() + when;
+    const osc = ctx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq * 1.03, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.05);  // tiny pitch drop = plucky
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1;
+    lp.frequency.setValueAtTime(freq * 6 + 500, t0);
+    lp.frequency.exponentialRampToValueAtTime(freq * 2 + 200, t0 + dur);  // mellows as it decays
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(lp).connect(g); g.connect(dry); sendVerb(g, verbAmt);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+
+  /* ---------------------- tense-but-fun background bed ----------------------
+   * Two layers, both danger-reactive:
+   *   1) a smooth warm PAD (low filtered drone) that swells and brightens as the
+   *      basket fills — this is the *tension*, and it's rounded, not bleepy.
+   *   2) a springy pizzicato SNEAK bassline that scampers faster with danger —
+   *      this is the *fun*. Together: comedic suspense, like a cartoon heist. */
+  function startEngine() {
+    if (!ctx || muted || !music || engine) return;
+    const oscA = ctx.createOscillator(); oscA.type = 'triangle'; oscA.frequency.value = 55;
+    const oscB = ctx.createOscillator(); oscB.type = 'sine'; oscB.frequency.value = 82.41; oscB.detune.value = -7;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 4;
+    const pg = ctx.createGain(); pg.gain.value = 0.0001;
+    oscA.connect(lp); oscB.connect(lp); lp.connect(pg); pg.connect(dry); sendVerb(pg, 0.25);
+    oscA.start(); oscB.start();
+    engine = { oscA, oscB, lp, pg, timer: null, i: 0 };
+    applyPad();
+    scheduleTiptoe();
+  }
+  function applyPad() {
+    if (!engine || !ctx) return;
+    const T = now();
+    const lvl = muted ? 0.0001 : 0.02 + tension * 0.07;   // pad swells with danger
+    const cut = 220 + tension * 720;                       // and opens up (tenser)
+    engine.pg.gain.cancelScheduledValues(T); engine.pg.gain.linearRampToValueAtTime(lvl, T + 0.4);
+    engine.lp.frequency.cancelScheduledValues(T); engine.lp.frequency.linearRampToValueAtTime(cut, T + 0.4);
+  }
+  function scheduleTiptoe() {
+    if (!engine || !ctx) return;
+    if (engine.timer) clearInterval(engine.timer);
+    const interval = Math.max(110, 320 - tension * 190);   // scampers as danger climbs
+    engine.timer = setInterval(() => {
+      if (muted || !engine) return;
+      const walk = [0, 3, 7, 10, 7, 3];                    // creeping little riff
+      const semis = walk[engine.i % walk.length] + Math.round(tension * 4);
+      const f = 130.81 * Math.pow(2, semis / 12);
+      pluck({ freq: f, dur: 0.16, gain: 0.085 + tension * 0.045, verbAmt: 0.06 });
+      // a soft "tick" on the beat once it gets tense — clock-ticking suspense
+      if (tension > 0.55 && engine.i % 2 === 0) noise({ dur: 0.03, gain: 0.04 + tension * 0.05, freq: 2400, type: 'bandpass', verbAmt: 0.04 });
+      engine.i++;
+    }, interval);
+  }
+  function stopEngine() {
+    if (!engine) return;
+    const e = engine; engine = null;
+    if (e.timer) clearInterval(e.timer);
+    const T = now();
+    e.pg.gain.cancelScheduledValues(T);
+    e.pg.gain.setValueAtTime(Math.max(0.0002, e.pg.gain.value), T);
+    e.pg.gain.linearRampToValueAtTime(0.0001, T + 0.25);
+    e.oscA.stop(T + 0.3); e.oscB.stop(T + 0.3);
+  }
+
+  const cues = {
+    click() { tone({ freq: 660, dur: 0.05, type: 'square', gain: 0.1, verbAmt: 0 }); tone({ freq: 990, dur: 0.04, type: 'square', gain: 0.05, when: 0.02, verbAmt: 0 }); },
+
+    sneak() {
+      // "heh-heh, here we go" — a cheeky warm descending pizzicato, then a boing
+      [0, -2, -4].forEach((s, i) => pluck({ freq: 330 * Math.pow(2, s / 12), dur: 0.16, gain: 0.15, when: i * 0.11, verbAmt: 0.08 }));
+      boing({ base: 150, dur: 0.26, gain: 0.16, when: 0.34 });
+    },
+
+    launch() {
+      // the throw: quick rising slide-whistle "wheee!"
+      tone({ freq: 400, slideTo: 1500, dur: 0.22, type: 'sine', gain: 0.16, attack: 0.01, verbAmt: 0.14 });
+    },
+
+    fall() {
+      // the arc coming down: falling whistle "wheeoo"
+      tone({ freq: 1400, slideTo: 520, dur: 0.34, type: 'sine', gain: 0.12, when: 0.18, verbAmt: 0.1 });
+    },
+
+    catch() {
+      // big juicy BOINK that climbs the ladder + a cork "pop" + a happy yip
+      const step = Math.round(tension * 12);
+      const base = 190 * Math.pow(2, step / 24);
+      boing({ base, dur: 0.3, gain: 0.24, wob: 7 });
+      noise({ dur: 0.03, gain: 0.16, freq: 2600, type: 'bandpass', verbAmt: 0.08 }); // pop
+      tone({ freq: 900 * Math.pow(2, step / 24), slideTo: 1400 * Math.pow(2, step / 24), dur: 0.09, type: 'triangle', gain: 0.1, when: 0.04, verbAmt: 0.14 }); // yip
+    },
+
+    // bubbly cartoon counter blip, stepping up the scale
+    multiplierUp() {
+      const step = Math.round(tension * 12);
+      const f = 700 * Math.pow(2, step / 20);
+      tone({ freq: f, dur: 0.07, type: 'triangle', gain: 0.11, when: 0.06, verbAmt: 0.12 });
+      tone({ freq: f * 1.5, dur: 0.05, type: 'sine', gain: 0.06, when: 0.06, verbAmt: 0.1 });
+    },
+
+    wobble() {
+      // giant egg jelly-wobble "wub-wub-wub" + a heavy boing
+      for (let i = 0; i < 4; i++) tone({ freq: 120 + (i % 2) * 45, dur: 0.1, type: 'sine', gain: 0.16, when: i * 0.08, verbAmt: 0.04 });
+      boing({ base: 90, dur: 0.4, gain: 0.2, when: 0.3, wob: 5 });
+    },
+
+    cashout() {
+      // KA-CHING! cash register + goofy kazoo fanfare + coin sparkles
+      noise({ dur: 0.04, gain: 0.14, freq: 3200, type: 'highpass' });                // "cha"
+      tone({ freq: 1568, dur: 0.5, type: 'triangle', gain: 0.2, when: 0.03, verbAmt: 0.35 }); // "ching"
+      tone({ freq: 2093, dur: 0.5, type: 'triangle', gain: 0.16, when: 0.07, verbAmt: 0.35 });
+      // happy kazoo run up
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone({ freq: f, dur: 0.18, type: 'square', gain: 0.12, when: 0.18 + i * 0.09, verbAmt: 0.18 }));
+      tone({ freq: 1318.5, dur: 0.55, type: 'triangle', gain: 0.16, when: 0.56, verbAmt: 0.45 }); // "taa-daa!"
+      for (let i = 0; i < 6; i++) tone({ freq: 1800 + Math.random() * 1300, dur: 0.08, type: 'sine', gain: 0.055, when: 0.1 + Math.random() * 0.6, verbAmt: 0.3 }); // coins
+    },
+
+    escape() {
+      // comedic getaway: coconut-clop gallop + a "zip" as he bolts
+      for (let i = 0; i < 6; i++) tone({ freq: 90 + (i % 2) * 22, dur: 0.06, type: 'square', gain: 0.12, when: i * 0.09, verbAmt: 0.02 });
+      tone({ freq: 300, slideTo: 1200, dur: 0.3, type: 'sawtooth', gain: 0.11, when: 0.16, verbAmt: 0.14 });
+    },
+
+    crack() {
+      // THE SAD TROMBONE — the funny fail — plus a little splat underneath
+      sadTrombone();
+      noise({ dur: 0.12, gain: 0.2, freq: 500, type: 'lowpass' });
+    },
+
+    // egg REVEAL stingers — the "here's what's on offer" beat, one per class.
+    reveal() {
+      // normal: a soft, friendly two-note "ta-da" plink
+      tone({ freq: 620, dur: 0.09, type: 'triangle', gain: 0.1, verbAmt: 0.14 });
+      tone({ freq: 820, dur: 0.1, type: 'triangle', gain: 0.09, when: 0.07, verbAmt: 0.14 });
+    },
+    revealBlue() {
+      // blue: a brighter, shimmery rising arpeggio — a little "ooh"
+      [660, 880, 1100].forEach((f, i) => tone({ freq: f, dur: 0.11, type: 'triangle', gain: 0.1, when: i * 0.06, verbAmt: 0.2 }));
+      tone({ freq: 2200, dur: 0.14, type: 'sine', gain: 0.04, when: 0.14, verbAmt: 0.3 }); // sparkle tail
+    },
+    revealGold() {
+      // golden: a suspended, tempting bell chime + slow shimmer — "…do it."
+      tone({ freq: 784, dur: 0.5, type: 'triangle', gain: 0.14, verbAmt: 0.4 });
+      tone({ freq: 1175, dur: 0.5, type: 'triangle', gain: 0.1, when: 0.05, verbAmt: 0.4 });
+      tone({ freq: 1568, dur: 0.6, type: 'sine', gain: 0.07, when: 0.14, verbAmt: 0.45 });
+      for (let i = 0; i < 4; i++) tone({ freq: 2000 + Math.random() * 1400, dur: 0.09, type: 'sine', gain: 0.04, when: 0.1 + Math.random() * 0.4, verbAmt: 0.35 });
+    },
+
+    grab() {
+      // a sneaky little "fwip" as the hand darts in
+      tone({ freq: 520, slideTo: 980, dur: 0.08, type: 'triangle', gain: 0.09, verbAmt: 0.05 });
+    },
+
+    pop() {
+      // the snot bubble bursts: wet "plip" + a tiny splash
+      tone({ freq: 360, slideTo: 1500, dur: 0.07, type: 'sine', gain: 0.24, verbAmt: 0.08 });
+      noise({ dur: 0.06, gain: 0.16, freq: 1800, type: 'bandpass', verbAmt: 0.05 });
+    },
+
+    roar() {
+      // cartoon dino ROAR: gritty growl bending down, with a rumble underneath
+      noise({ dur: 0.9, gain: 0.26, freq: 650, type: 'lowpass', verbAmt: 0.22 });
+      tone({ freq: 160, slideTo: 72, dur: 0.85, type: 'sawtooth', gain: 0.22, attack: 0.03, verbAmt: 0.2 });
+      tone({ freq: 240, slideTo: 100, dur: 0.8, type: 'square', gain: 0.09, attack: 0.03, verbAmt: 0.2, detune: 18 });
+    },
+
+    cluck() {
+      // goofy Cluckasaurus squawk "buh-KAWK!" — angrier = higher & faster
+      const p = 1 + tension * 0.5;
+      tone({ freq: 420 * p, slideTo: 560 * p, dur: 0.08, type: 'sawtooth', gain: 0.14 });
+      tone({ freq: 700 * p, slideTo: 480 * p, dur: 0.13, type: 'square', gain: 0.14, when: 0.09 });
+      tone({ freq: 260, dur: 0.1, type: 'triangle', gain: 0.1, when: 0.02 }); // gurgle
+    },
+  };
+
+  function play(name) {
+    if (!ctx) return;
+    (cues[name] || (() => {}))();
+  }
+
+  function setTension(t) {
+    tension = Math.max(0, Math.min(1, t));
+    applyPad();         // swell/brighten the suspense pad
+    scheduleTiptoe();   // re-time the sneak loop to the new danger level
+  }
+
+  // No heartbeat in the funny build — the tiptoe carries the tension. Kept as a
+  // safe no-op so existing call sites (audio.stopHeartbeat()) still work.
+  function stopHeartbeat() {}
+
+  function setMuted(m) {
+    muted = m;
+    if (master) master.gain.value = m ? 0 : 0.9;
+    applyPad();
+  }
+
+  function setMusic(on) { music = !!on; if (!music) stopEngine(); }
+
+  return { resume, play, setTension, setMuted, setMusic, stopHeartbeat, startEngine, stopEngine, isMuted: () => muted, isMusic: () => music };
+}
+
+/* ===== src/render.js ===== */
+/* =============================================================================
+ * RENDER  —  bold "sticker" cartoon renderer (thick ink outlines, cel shading).
+ *
+ * The story on stage, readable in half a second on a phone:
+ *   • A big green dino naps on its nest in sunglasses. Its SNOT BUBBLE is the
+ *     tension meter: the riskier the revealed egg, the bigger and wobblier it is.
+ *   • A masked caveman burglar crouches by the nest and yoinks eggs into a sack
+ *     that swells with the multiplier.
+ *   • CASH OUT → he sprints off with the loot while the dino snores on.
+ *   • BUST → the bubble POPS, the shades fly off, the dino ROARS and blasts him
+ *     into the sky. The sack drops and the eggs go splat.
+ *
+ * Static scenery is painted once into an offscreen canvas on resize; only the
+ * characters, particles and text are drawn per frame. Every animation is
+ * derived from timestamps in the view (see main.js), so the renderer never
+ * touches game state and a frame can be drawn at any time.
+ *
+ * Public interface:  createRenderer(canvas) -> { resize, start, stop, shake, forceDraw }
+ * ========================================================================== */
+
+let W = 1280, H = 720, L = null;   // CSS-pixel canvas size + current layout
+const INK = '#2a1b14';
+const TAU = Math.PI * 2;
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const clamp01 = (x) => clamp(x, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeIn = (t) => t * t;
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeOutBack = (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const seg = (t, a, b) => clamp01((t - a) / (b - a));   // progress of t through [a, b]
+// Compact multiplier text so big wins never overflow: 7.34× · 128.4× · 3,204×
+const fmtMult = (m) => (m < 100 ? m.toFixed(2) : m < 1000 ? m.toFixed(1) : Math.round(m).toLocaleString('en-US')) + '×';
+const tierColor = (m) => (m < 2 ? '#7be06a' : m < 5 ? '#ffd23f' : m < 20 ? '#ff9a3c' : '#ff5ea8');
+function rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+const mix = (a, b, t) => { const pa = rgb(a), pb = rgb(b); return `rgb(${Math.round(lerp(pa[0], pb[0], t))},${Math.round(lerp(pa[1], pb[1], t))},${Math.round(lerp(pa[2], pb[2], t))})`; };
+
+const PAL = {
+  dino: '#62c74e', dinoSh: '#3f9a3b', dinoDk: '#2d7a2c',
+  belly: '#fcefc6', bellySh: '#e8cd8f',
+  spike: '#ffa53f', spikeSh: '#e0701f',
+  mouth: '#6e1f2c', tongue: '#ff7f91', tooth: '#fffdf5',
+  skin: '#f7c08b', skinSh: '#dc9462', nose: '#f2a47a',
+  hair: '#3a2417', hairSh: '#24160d', mask: '#211a19',
+  tunic: '#f3aa3c', tunicSh: '#cf842a', spot: '#6d3e18',
+  bone: '#f6eedb', boneSh: '#d6c7a3',
+  sack: '#cf9f5f', sackSh: '#a5763b', sackIn: '#4f3219', patch: '#ecca92',
+  straw: '#e0ab47', strawSh: '#b27a2a', strawLt: '#f6d27a', nestIn: '#7a4f24',
+};
+const EGG = {
+  normal: { base: '#fff7e6', sh: '#e6cfa6', mark: '#d9ba8b' },
+  blue:   { base: '#5a9cff', sh: '#2f67d6', mark: '#dbe9ff' },
+  golden: { base: '#ffd540', sh: '#e2930f', mark: '#fff6b8' },
+};
+
+// Deterministic scatter so the scenery is stable between frames and resizes.
+function seeded(seed, n, make) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  return Array.from({ length: n }, () => make(rnd));
+}
+const TUFTS = seeded(7, 30, (r) => ({ x: r(), y: r(), s: 0.6 + r() * 0.7 }));
+const FLOWERS = seeded(9, 12, (r) => ({ x: r(), y: r(), c: r() }));
+const PEBBLES = seeded(13, 8, (r) => ({ x: r(), y: r(), s: 0.5 + r() * 0.7 }));
+const CLOUDS = seeded(21, 4, (r) => ({ x: r(), y: r(), s: 0.7 + r() * 0.6, v: 0.5 + r() * 0.7 }));
+const STRAW = seeded(31, 54, (r) => ({ x: r() * 2 - 1, y: r(), a: (r() - 0.5) * 1.1, l: 8 + r() * 11, c: r() }));
+
+// Hand-placed body landmarks (dino-local units; the dino faces left).
+const BACK_SPIKES = [[-3, -150, 17, -0.35], [27, -151, 20, 0.0], [55, -142, 20, 0.4], [78, -123, 18, 0.8], [92, -99, 15, 1.2]];
+const TAIL_SPIKES = [[32, -28, 12, 0.05], [68, -27, 11, 0.2], [94, -33, 9, 0.6]];
+const NEST_EGGS = [[-66, 11, 'normal', -0.25], [-34, 9, 'blue', 0.08], [-2, 14, 'normal', 0.0], [31, 9, 'golden', -0.1], [63, 11, 'normal', 0.22]];
+const SPOTS = [[-12, -66, 4.2, 3], [6, -72, 3.4, 2.4], [15, -55, 4.4, 3.2], [-3, -48, 3.8, 2.8], [-17, -42, 3.2, 2.4], [9, -38, 3.6, 2.6], [20, -69, 2.8, 2], [-20, -58, 2.6, 2], [-6, -78, 2.6, 2]];
+const IDLE_LINES = ["Psst! Let's steal some eggs.", "Shhh… he's asleep.", 'Cash out before he wakes!'];
+const CATCH_WORDS = ['YOINK!', 'SWIPED!', 'GOTCHA!', 'MINE!', 'SNEAKY!'];
+
+/* ---------------------------------------------------------------------------
+ * LAYOUT — everything is positioned inside the "stage": the band of canvas
+ * between the top HUD and the bottom tray. Portrait stacks the multiplier over
+ * the characters; landscape gives the dino room to dominate.
+ * ------------------------------------------------------------------------- */
+function computeLayout(w, h, insetTop, insetBot) {
+  const portrait = h > w * 1.02;
+  const top = insetTop, bot = Math.max(insetTop + 150, h - insetBot);
+  const sh = bot - top;
+  const o = { portrait, top, bot, sh };
+  if (portrait) {
+    o.s = clamp(Math.min(w / 405, sh / 440), 0.5, 1.7);
+    o.floorY = bot - clamp(sh * 0.05, 10, 40);
+    o.nestX = w * 0.665;
+    o.horizonY = top + sh * 0.40;
+    o.multY = top + clamp(sh * 0.1, 46, 90);
+    o.multScale = clamp(w / 430, 0.66, 1.3);
+    o.sun = { x: w * 0.84, y: top + sh * 0.22 };
+    o.volcano = { x: w * 0.2, w: 118, h: 92 };
+  } else {
+    o.s = clamp(Math.min(sh / 405, w / 820), 0.4, 1.9);
+    o.floorY = bot - clamp(sh * 0.06, 10, 50);
+    o.nestX = w * 0.585;
+    o.horizonY = top + sh * 0.44;
+    o.multY = top + clamp(sh * 0.12, 46, 110);
+    o.multScale = clamp(sh / 470, 0.72, 1.5);
+    o.sun = { x: w * 0.87, y: top + sh * 0.2 };
+    o.volcano = { x: w * 0.21, w: 170, h: 128 };
+  }
+  o.multX = portrait ? w / 2 : w * 0.36;   // landscape: keep the numbers clear of the dino's head
+  if (!portrait && sh < 330) {
+    // short phone-landscape stage: the big numbers move to the open sky on the left
+    o.multX = w * 0.22; o.multY = top + sh * 0.3; o.multScale = clamp(sh / 330, 0.55, 1);
+  }
+  const s = o.s;
+  o.nest = { x: o.nestX, y: o.floorY - 34 * s };
+  o.dino = { x: o.nest.x + 20 * s, y: o.nest.y + 2 * s, s };
+  o.egg = { x: o.nest.x - 100 * s, y: o.nest.y - 16 * s };   // where the revealed egg sits
+  o.bandit = { x: o.egg.x - 74 * s, y: o.floorY, s: s * 1.1 };   // his spot beside the nest
+  o.bannerY = o.multY + 6;
+  return o;
+}
+
+function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  const bg = document.createElement('canvas');   // cached scenery
+  let dpr = 1;
+  const parts = [], floats = [], rings = [];
+  let shakeMag = 0, shakeUntil = 0, shakeX = 0, shakeY = 0;
+  let running = false, getView = null, lastT = 0;
+  const BUBBLE_MIN = 12, BUBBLE_SPAN = 32;
+  const fx = { level: 0, popAt: -1, bustAt: -1, cashAt: -1, revealKey: '', dropped: false, sackDropped: false, twinkled: false, ringsFired: 0, bubbleR: BUBBLE_MIN, dustT: 0, shades: null, word: 0 };
+  const bubbleRisk = () => clamp01((fx.bubbleR - BUBBLE_MIN) / BUBBLE_SPAN);
+  const anchor = { hand: null, sack: null, sackMouth: null, sackR: 24, bubble: null, mouth: null, zzz: null, shades: null, shadesRot: 0 };
+  let reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width));
+    H = Math.max(1, Math.round(rect.height));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    const t = document.getElementById('hudTop'), b = document.getElementById('hudBottom');
+    const it = t ? Math.max(0, t.getBoundingClientRect().bottom - rect.top) + 6 : 96;
+    const ib = b ? Math.max(0, rect.bottom - b.getBoundingClientRect().top) + 4 : 160;
+    L = computeLayout(W, H, it, ib);
+    document.documentElement.style.setProperty('--banner-y', Math.round(L.bannerY) + 'px');
+    document.documentElement.style.setProperty('--banner-x', Math.round(L.multX) + 'px');
+    paintBackground();
+  }
+
+  let shakeOn = true;
+  function setShake(on) { shakeOn = !!on; if (!shakeOn) shakeUntil = 0; }
+  function shake(mag, durMs) {
+    if (reduced || !shakeOn) return;
+    shakeMag = Math.max(shakeMag, mag); shakeUntil = performance.now() + durMs;
+  }
+
+  function start(v) { getView = v; running = true; lastT = performance.now(); requestAnimationFrame(frame); }
+  function stop() { running = false; }
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(48, now - lastT); lastT = now;
+    try { draw(getView(), now, dt); }
+    catch (err) { console.error('Egg Bandit render error (frame skipped):', err); }
+    // Keep the loop alive even if a single frame threw.
+    requestAnimationFrame(frame);
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && running && getView) forceDraw();
+    });
+  }
+  function forceDraw() {
+    if (!getView) return;
+    try { draw(getView(), performance.now(), 0); } catch (err) { console.error('Egg Bandit render error (forceDraw):', err); }
+  }
+
+  /* ------------------------------ helpers -------------------------------- */
+  function toWorld(x, y) {
+    const m = ctx.getTransform();
+    return { x: (m.a * x + m.c * y + m.e) / dpr - shakeX, y: (m.b * x + m.d * y + m.f) / dpr - shakeY };
+  }
+  function ell(x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); }
+  function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); }
+  function rrect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function inkStroke(w, col = INK) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
+  // Sticker cel-shading: fill in the shade tone, then the lit tone shifted up-left
+  // (clipped), leaving a crisp shadow crescent on the lower-right. Then outline.
+  function cel(path, base, shade, dx = -5, dy = -6, lw = 4, gloss = null) {
+    path(); ctx.fillStyle = shade; ctx.fill();
+    ctx.save(); path(); ctx.clip(); ctx.translate(dx, dy); path(); ctx.fillStyle = base; ctx.fill(); ctx.restore();
+    if (gloss) { ctx.save(); path(); ctx.clip(); ctx.fillStyle = gloss.c; ell(gloss.x, gloss.y, gloss.rx, gloss.ry, gloss.r || 0); ctx.fill(); ctx.restore(); }
+    if (lw) { path(); inkStroke(lw); }
+  }
+  function limb(pts, w, color, lw = 3.4) {
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = w + lw * 2; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
+  }
+  // Two-bone IK: elbow/knee for a limb from (sx,sy) toward (tx,ty).
+  function ik(sx, sy, tx, ty, a, b, bend) {
+    let dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy) || 0.001;
+    const maxD = a + b - 0.5;
+    if (d > maxD) { tx = sx + (dx / d) * maxD; ty = sy + (dy / d) * maxD; dx = tx - sx; dy = ty - sy; d = maxD; }
+    const ang = Math.atan2(dy, dx);
+    const A = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)) * bend;
+    return { ex: sx + Math.cos(ang + A) * a, ey: sy + Math.sin(ang + A) * a, hx: tx, hy: ty };
+  }
+  function star4(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? r * 0.38 : r; const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fill();
+  }
+  function outlinedText(txt, x, y, size, fill, lw) {
+    ctx.font = `400 ${size}px "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = lw ?? size * 0.22; ctx.strokeStyle = INK; ctx.strokeText(txt, x, y);
+    ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+  }
+
+  /* --------------------------- cached scenery ---------------------------- */
+  function paintBackground() {
+    bg.width = canvas.width; bg.height = canvas.height;
+    const g = bg.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const s = L.s, hz = L.horizonY;
+
+    // sky
+    const sky = g.createLinearGradient(0, 0, 0, hz + 30 * s);
+    sky.addColorStop(0, '#4db4ea'); sky.addColorStop(0.55, '#9bdcf7'); sky.addColorStop(1, '#fff1c6');
+    g.fillStyle = sky; g.fillRect(0, 0, W, hz + 60 * s);
+
+    // sun
+    const { x: sx, y: sy } = L.sun, sr = 30 * s + 8;
+    const halo = g.createRadialGradient(sx, sy, sr * 0.8, sx, sy, sr * 3.4);
+    halo.addColorStop(0, 'rgba(255,246,176,0.6)'); halo.addColorStop(1, 'rgba(255,246,176,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(sx, sy, sr * 3.4, 0, TAU); g.fill();
+    g.fillStyle = '#ffe98a'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+    g.fillStyle = '#fff7c2'; g.beginPath(); g.arc(sx - sr * 0.12, sy - sr * 0.12, sr * 0.82, 0, TAU); g.fill();
+
+    // volcano, hazy behind the hills (the prehistoric tell)
+    const vx = L.volcano.x, vb = hz + 10 * s, vw = L.volcano.w * s, vh = L.volcano.h * s, tw = vw * 0.24;
+    const cone = () => { g.beginPath(); g.moveTo(vx - vw, vb); g.quadraticCurveTo(vx - vw * 0.42, vb - vh * 0.5, vx - tw, vb - vh); g.lineTo(vx + tw, vb - vh); g.quadraticCurveTo(vx + vw * 0.42, vb - vh * 0.5, vx + vw, vb); g.closePath(); };
+    cone(); g.fillStyle = '#b595aa'; g.fill();
+    g.save(); cone(); g.clip();
+    g.fillStyle = '#9e7c93'; g.beginPath(); g.moveTo(vx + tw * 0.3, vb - vh - 2); g.lineTo(vx + vw * 1.2, vb - vh); g.lineTo(vx + vw * 1.2, vb); g.lineTo(vx + vw * 0.2, vb); g.closePath(); g.fill();
+    g.fillStyle = '#ff8a3d';
+    g.beginPath(); g.ellipse(vx, vb - vh + 2 * s, tw * 1.05, 8 * s, 0, 0, TAU); g.fill();
+    for (const [dx, len] of [[-0.72, 16], [-0.2, 30], [0.32, 12], [0.78, 22]]) {
+      const x = vx + dx * tw; g.beginPath(); g.moveTo(x - 4 * s, vb - vh); g.lineTo(x - 4 * s, vb - vh + len * s); g.arc(x, vb - vh + len * s, 4 * s, Math.PI, 0, true); g.lineTo(x + 4 * s, vb - vh); g.closePath(); g.fill();
+    }
+    g.restore();
+    g.fillStyle = '#7d5a70'; g.beginPath(); g.ellipse(vx, vb - vh, tw, 5 * s, 0, 0, TAU); g.fill();
+    g.fillStyle = '#ffb347'; g.beginPath(); g.ellipse(vx, vb - vh + 1, tw * 0.66, 2.6 * s, 0, 0, TAU); g.fill();
+
+    // rolling hills: far (hazy) then near
+    const hills = (baseY, waves, color) => {
+      g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W + 8; x += 8) {
+        let y = baseY;
+        for (const [amp, f, ph] of waves) y -= amp * s * (0.5 + 0.5 * Math.sin((x / s) * f + ph));
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H); g.closePath(); g.fillStyle = color; g.fill();
+    };
+    hills(hz + 2 * s, [[30, 0.0062, 0.9], [12, 0.017, 2.1]], '#a9dcb0');
+    // two far-off palm silhouettes
+    const palm = (x, y, hgt) => {
+      g.strokeStyle = '#7fb98a'; g.lineCap = 'round'; g.lineWidth = 4 * s;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6 * s, y - hgt * 0.5, x + 2 * s, y - hgt); g.stroke();
+      g.fillStyle = '#7fb98a';
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i - 2) * 0.62;
+        g.save(); g.translate(x + 2 * s, y - hgt); g.rotate(a);
+        g.beginPath(); g.ellipse(13 * s, 0, 14 * s, 4 * s, 0.18, 0, TAU); g.fill(); g.restore();
+      }
+    };
+    palm(W * (L.portrait ? 0.46 : 0.4), hz + 2 * s, 44 * s);
+    palm(W * (L.portrait ? 0.05 : 0.04), hz + 8 * s, 56 * s);
+    hills(hz + 18 * s, [[14, 0.009, 1.7], [7, 0.023, 0.3]], '#8fcf6c');
+
+    // meadow
+    const gy = hz + 20 * s;
+    const mg = g.createLinearGradient(0, gy, 0, H);
+    mg.addColorStop(0, '#a8dc64'); mg.addColorStop(1, '#80bf48');
+    g.fillStyle = mg; g.fillRect(0, gy + 6 * s, W, H - gy);
+    hills(gy + 8 * s, [[5, 0.012, 0.4], [3, 0.03, 1.1]], '#a8dc64');
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, gy + 6 * s, W, 3 * s);
+
+    // ground dressing: tufts, pebbles, flowers (sparse; the centre stays calm)
+    const gh = H - gy - 20 * s;
+    g.lineCap = 'round';
+    for (const t of TUFTS) {
+      const x = t.x * W, y = gy + 18 * s + t.y * gh, k = t.s * s * (0.7 + t.y * 0.6);
+      g.strokeStyle = '#6aa83a'; g.lineWidth = 2.4 * k;
+      g.beginPath(); g.moveTo(x - 5 * k, y); g.lineTo(x - 7 * k, y - 8 * k); g.moveTo(x, y); g.lineTo(x, y - 11 * k); g.moveTo(x + 5 * k, y); g.lineTo(x + 7 * k, y - 8 * k); g.stroke();
+    }
+    for (const p of PEBBLES) {
+      const x = p.x * W, y = gy + 24 * s + p.y * gh, k = p.s * s;
+      g.fillStyle = '#9aa0a8'; g.beginPath(); g.ellipse(x, y, 9 * k, 5.5 * k, 0, 0, TAU); g.fill();
+      g.fillStyle = '#c3c8cf'; g.beginPath(); g.ellipse(x - 2 * k, y - 1.5 * k, 6 * k, 3.4 * k, 0, 0, TAU); g.fill();
+    }
+    for (const f of FLOWERS) {
+      const x = f.x * W, y = gy + 16 * s + f.y * gh, k = s * (0.7 + f.y * 0.5);
+      g.fillStyle = f.c < 0.4 ? '#ffffff' : f.c < 0.75 ? '#ff9ec2' : '#ffe066';
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; g.beginPath(); g.arc(x + Math.cos(a) * 3.4 * k, y + Math.sin(a) * 3.4 * k, 2.6 * k, 0, TAU); g.fill(); }
+      g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(x, y, 2 * k, 0, TAU); g.fill();
+    }
+
+    // big prehistoric ferns framing the bottom corners
+    const fern = (x, y, k, flip) => {
+      g.save(); g.translate(x, y); g.scale(flip * k, k);
+      for (let i = 0; i < 6; i++) {
+        const a = -1.45 + i * 0.36;
+        g.save(); g.rotate(a);
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(40, -18, 92, -6); g.quadraticCurveTo(44, 8, 0, 0); g.closePath();
+        g.fillStyle = i % 2 ? '#3f9d48' : '#4fb055'; g.fill();
+        g.strokeStyle = '#2c7a35'; g.lineWidth = 2; g.beginPath(); g.moveTo(6, 0); g.quadraticCurveTo(44, -6, 88, -5); g.stroke();
+        g.restore();
+      }
+      g.restore();
+    };
+    fern(-6, L.floorY + 26 * s, 0.95 * s, 1);
+    fern(W + 6, L.floorY + 20 * s, 0.9 * s, -1);
+  }
+
+  /* --------------------------- per-frame draw ---------------------------- */
+  function draw(view, now, dt) {
+    if (!L) resize();
+    detect(view, now);
+    shakeX = shakeY = 0;
+    if (now < shakeUntil) { const k = shakeMag * ((shakeUntil - now) / 320); shakeX = (Math.random() - 0.5) * k; shakeY = (Math.random() - 0.5) * k; }
+    else shakeMag = 0;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bg, 0, 0);
+    if (shakeX || shakeY) ctx.drawImage(bg, shakeX * dpr, shakeY * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, shakeX * dpr, shakeY * dpr);
+
+    drawSky(now);
+    drawNestBack();
+    drawDino(view, now, dt);
+    drawNestFront(now);
+    drawTargetEgg(view, now);
+    drawShades(now, dt);
+    drawBandit(view, now);
+    drawZzz(view, now);
+    drawFx(now, dt);
+    drawMultiplier(view, now);
+    drawSpeech(view, now);
+  }
+
+  function drawSky(now) {
+    const s = L.s;
+    // volcano smoke puffs
+    const cx = L.volcano.x, cy = L.horizonY + 10 * s - L.volcano.h * s - 6 * s;
+    for (let i = 0; i < 3; i++) {
+      const p = (now * 0.00011 + i / 3) % 1;
+      ctx.globalAlpha = 0.6 * (1 - p);
+      ctx.fillStyle = '#efe6ee';
+      circ(cx + Math.sin(p * 3 + i) * 8 * s + p * 26 * s, cy - p * 80 * s, (7 + p * 18) * s); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // drifting clouds
+    for (const c of CLOUDS) {
+      const span = W + 320, r = 22 * c.s * clamp(s, 0.75, 1.4);
+      const x = ((c.x * span + now * 0.006 * c.v) % span) - 160;
+      const y = L.top + 12 + c.y * (L.horizonY - L.top) * 0.5;
+      ctx.fillStyle = '#d8eef9';
+      circ(x - r * 0.9, y + r * 0.35, r * 0.72); ctx.fill(); circ(x + r * 0.95, y + r * 0.3, r * 0.78); ctx.fill(); circ(x, y + r * 0.3, r); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      circ(x - r * 0.9, y + r * 0.2, r * 0.66); ctx.fill(); circ(x + r * 0.95, y + r * 0.15, r * 0.72); ctx.fill(); circ(x, y, r); ctx.fill(); circ(x + r * 0.35, y - r * 0.45, r * 0.62); ctx.fill();
+    }
+  }
+
+  /* --------------------------------- nest -------------------------------- */
+  function drawNestBack() {
+    const { x, y } = L.nest, s = L.s;
+    ctx.fillStyle = 'rgba(40,80,20,0.22)'; ell(x + 8 * s, L.floorY - 1, 150 * s, 15 * s); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ell(0, 0, 122, 30); ctx.fillStyle = PAL.straw; ctx.fill(); inkStroke(4);
+    ell(0, 3, 104, 19); ctx.fillStyle = PAL.nestIn; ctx.fill();
+    ctx.restore();
+  }
+
+  function drawNestFront(now) {
+    const { x, y } = L.nest, s = L.s;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    for (const [ex, ey, cls, rot] of NEST_EGGS) egg(ex, ey, 15, 19, cls, rot, now, cls === 'golden');
+    const wall = () => {
+      ctx.beginPath();
+      ctx.moveTo(-122, 0);
+      ctx.bezierCurveTo(-122, 30, -72, 42, 0, 42);
+      ctx.bezierCurveTo(72, 42, 122, 30, 122, 0);
+      ctx.bezierCurveTo(114, 14, 66, 22, 0, 22);
+      ctx.bezierCurveTo(-66, 22, -114, 14, -122, 0);
+      ctx.closePath();
+    };
+    cel(wall, PAL.straw, PAL.strawSh, -4, -6, 0);
+    ctx.save(); wall(); ctx.clip();
+    ctx.lineCap = 'round'; ctx.lineWidth = 2.6;
+    for (const st of STRAW) {
+      const sx = st.x * 118, sy = 8 + st.y * 34, dx = Math.cos(st.a) * st.l * 0.5, dy = Math.sin(st.a) * st.l * 0.5;
+      ctx.strokeStyle = st.c < 0.5 ? PAL.strawLt : PAL.strawSh;
+      ctx.beginPath(); ctx.moveTo(sx - dx, sy - dy); ctx.lineTo(sx + dx, sy + dy); ctx.stroke();
+    }
+    ctx.restore();
+    // bright rolled rim along the front lip
+    ctx.beginPath(); ctx.ellipse(0, 1, 113, 20, 0, 0.05, Math.PI - 0.05);
+    ctx.strokeStyle = PAL.strawLt; ctx.lineWidth = 5; ctx.stroke();
+    wall(); inkStroke(4);
+    // a few stray sticks poking out
+    ctx.strokeStyle = PAL.strawSh; ctx.lineWidth = 3;
+    for (const [sx, sy, ex, ey] of [[-118, 8, -134, 2], [-96, 30, -110, 40], [104, 26, 122, 34], [118, 6, 136, -2]]) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  /* --------------------------------- eggs -------------------------------- */
+  function eggPath(rx, ry) {
+    ctx.beginPath();
+    ctx.moveTo(0, -ry);
+    ctx.bezierCurveTo(rx * 0.62, -ry, rx, -ry * 0.3, rx, ry * 0.2);
+    ctx.bezierCurveTo(rx, ry * 0.72, rx * 0.58, ry, 0, ry);
+    ctx.bezierCurveTo(-rx * 0.58, ry, -rx, ry * 0.72, -rx, ry * 0.2);
+    ctx.bezierCurveTo(-rx, -ry * 0.3, -rx * 0.62, -ry, 0, -ry);
+    ctx.closePath();
+  }
+  function egg(x, y, rx, ry, cls, rot = 0, now = 0, twinkle = false) {
+    const e = EGG[cls] || EGG.normal;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    const path = () => eggPath(rx, ry);
+    path(); ctx.fillStyle = e.sh; ctx.fill();
+    ctx.save(); path(); ctx.clip();
+    ctx.translate(-rx * 0.2, -ry * 0.14); path(); ctx.fillStyle = e.base; ctx.fill(); ctx.translate(rx * 0.2, ry * 0.14);
+    ctx.fillStyle = e.mark;
+    if (cls === 'normal') { for (const [dx, dy, r] of [[0.3, 0.2, 0.09], [-0.25, 0.45, 0.07], [0.45, -0.25, 0.06]]) { circ(dx * rx, dy * ry, r * rx * 1.4); ctx.fill(); } }
+    else if (cls === 'blue') { for (const [dx, dy, r] of [[0.35, 0.3, 0.14], [-0.3, 0.52, 0.11], [0.05, 0.05, 0.08], [0.5, -0.2, 0.08]]) { circ(dx * rx, dy * ry, r * rx * 1.3); ctx.fill(); } }
+    else { ctx.globalAlpha = 0.6; ctx.fillRect(-rx, ry * 0.22, rx * 2, ry * 0.16); ctx.globalAlpha = 1; }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ell(-rx * 0.38, -ry * 0.4, rx * 0.2, ry * 0.26, -0.4); ctx.fill();
+    ctx.restore();
+    path(); inkStroke(Math.max(2, rx * 0.17));
+    if (cls === 'golden' && twinkle) {
+      const k = 0.55 + 0.45 * Math.sin(now * 0.008 + x);
+      ctx.fillStyle = '#ffffff'; star4(rx * 0.55, -ry * 0.62, rx * 0.5 * k);
+    }
+    ctx.restore();
+  }
+
+  // The egg on offer, perched on the rim. Golden gets rotating rays.
+  function drawTargetEgg(view, now) {
+    const r = view.reveal;
+    if (!r) return;
+    const g = view.grab;
+    if (g && now >= g.at + g.windup) return;   // the bandit's hand has it now
+    const s = L.s;
+    const t = clamp01((now - r.at) / Math.max(150, 300 * view.speed));
+    const pop = easeOutBack(t);
+    const size = r.cls === 'golden' ? 1.2 : r.cls === 'blue' ? 1.1 : 1;
+    const bob = Math.sin(now * 0.006) * 2 * s;
+    const x = L.egg.x, y = L.egg.y + (1 - clamp01(pop)) * 18 * s + bob;
+    if (r.cls !== 'normal') {
+      const col = r.cls === 'golden' ? '255,214,64' : '120,180,255';
+      ctx.save(); ctx.translate(x, y); ctx.rotate(now * 0.0009);
+      const R = (r.cls === 'golden' ? 74 : 52) * s * clamp01(pop);
+      for (let i = 0; i < 12; i++) {
+        ctx.fillStyle = `rgba(${col},${i % 2 ? 0.22 : 0.5})`;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, (i / 12) * TAU, ((i + 1) / 12) * TAU); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      const glow = ctx.createRadialGradient(x, y, 4 * s, x, y, 40 * s);
+      glow.addColorStop(0, `rgba(${col},0.55)`); glow.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = glow; circ(x, y, 40 * s); ctx.fill();
+    }
+    egg(x, y, 17 * size * s * pop, 22 * size * s * pop, r.cls, Math.sin(now * 0.004) * 0.08, now, true);
+    if (r.cls === 'golden') {
+      ctx.fillStyle = '#fff6b8';
+      for (let i = 0; i < 3; i++) { const a = now * 0.003 + i * 2.1; star4(x + Math.cos(a) * 30 * s, y + Math.sin(a) * 24 * s, (3 + Math.sin(now * 0.01 + i) * 1.4) * s); }
+    }
+  }
+
+  /* --------------------------------- dino -------------------------------- */
+  function drawDino(view, now, dt) {
+    const s = L.dino.s;
+    const crack = view.phase === 'CRACK';
+    const awake = view.popAt >= 0 && view.phase !== 'IDLE';
+    const tw = awake ? now - view.popAt : 0;
+    const pb = crack && view.bustAt >= 0 ? clamp01((now - view.bustAt) / view.bustDur) : 0;
+    const roar = crack ? (pb < 0.6 ? clamp01(easeOutBack(seg(pb, 0.02, 0.14))) : 1 - easeInOut(seg(pb, 0.6, 0.78))) : 0;
+    const smug = crack && pb > 0.78;
+
+    // snot-bubble size tracks the risk of the egg on offer
+    let target = BUBBLE_MIN + BUBBLE_SPAN * clamp01((view.reveal ? view.reveal.risk : 0.03) * 1.25);
+    const g = view.grab;
+    if (g) { const gt = (now - g.at - g.windup) / g.dur; if (gt < 0.5) target *= 1.12; else if (g.caught) target = BUBBLE_MIN; }
+    if (view.phase === 'IDLE' || view.phase === 'CASHOUT') target = BUBBLE_MIN + 2;
+    fx.bubbleR += (target - fx.bubbleR) * (1 - Math.pow(0.02, dt / 1000));
+    const riskVis = bubbleRisk();
+    const period = lerp(2600, 1250, riskVis);
+    const b = 0.5 + 0.5 * Math.sin((now / period) * TAU);
+
+    ctx.save();
+    const jitter = roar > 0.2 && pb < 0.6 ? Math.sin(now * 0.09) * 2.5 * s : 0;
+    ctx.translate(L.dino.x + jitter, L.dino.y);
+    ctx.scale(s, s);
+    const br = awake ? 0 : b;
+    ctx.scale(1 + br * 0.008, 1 + br * 0.02);
+
+    // TAIL (behind)
+    ctx.save(); ctx.translate(72, -36);
+    ctx.rotate(awake ? Math.sin(now * 0.03) * 0.12 * roar : Math.sin(now * 0.0017) * (0.04 + riskVis * 0.08));
+    const tail = () => { ctx.beginPath(); ctx.moveTo(-10, -30); ctx.bezierCurveTo(40, -34, 80, -20, 108, -44); ctx.bezierCurveTo(118, -54, 130, -48, 124, -37); ctx.bezierCurveTo(100, 6, 50, 22, -6, 16); ctx.closePath(); };
+    for (const [x, y, h, a] of TAIL_SPIKES) spike(x, y, h, a);
+    cel(tail, PAL.dino, PAL.dinoSh, -6, -8, 4);
+    ctx.restore();
+
+    // NECK (under body + head so only the throat line shows)
+    cel(() => ell(-36, -150, 30, 30, 0.3), PAL.dino, PAL.dinoSh, -5, -6, 4);
+
+    // BODY + belly
+    const body = () => { ctx.beginPath(); ctx.moveTo(-64, 6); ctx.bezierCurveTo(-86, -52, -66, -128, -18, -150); ctx.bezierCurveTo(30, -170, 92, -142, 98, -82); ctx.bezierCurveTo(102, -32, 86, 6, 56, 14); ctx.closePath(); };
+    for (const [x, y, h, a] of BACK_SPIKES) spike(x, y, h, a);
+    cel(body, PAL.dino, PAL.dinoSh, -10, -12, 0, { c: 'rgba(255,255,255,0.16)', x: 10, y: -140, rx: 34, ry: 14, r: 0.2 });
+    ctx.save(); body(); ctx.clip();
+    cel(() => ell(-28, -62, 44, 68, -0.1), PAL.belly, PAL.bellySh, -6, -8, 3);
+    ctx.strokeStyle = PAL.bellySh; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const y of [-104, -80, -56, -32]) { ctx.beginPath(); ctx.moveTo(-60, y + 4); ctx.quadraticCurveTo(-30, y + 11, 4, y); ctx.stroke(); }
+    ctx.restore();
+    body(); inkStroke(4);
+    cel(() => ell(50, -30, 40, 32, -0.2), PAL.dino, PAL.dinoSh, -6, -7, 4);   // haunch
+
+    // TINY ARMS (the funniest part of any T-rex)
+    const up = roar;
+    const arm = (sx, sy, far) => {
+      const flail = Math.sin(now * 0.05 + sx) * 6 * up;
+      const ex = lerp(sx - 14, sx - 22, up), ey = lerp(sy + 16, sy - 10, up);
+      const hx = lerp(sx - 4, sx - 30 + flail, up), hy = lerp(sy + 28, sy - 30, up);
+      limb([sx, sy, ex, ey, hx, hy], 10, far ? PAL.dinoSh : PAL.dino, 3.4);
+      ctx.fillStyle = PAL.bone;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(hx + k * 3, hy); ctx.lineTo(hx + k * 5 - 4, hy + 6); ctx.lineTo(hx + k * 1, hy + 3); ctx.closePath(); ctx.fill(); inkStroke(1.5); }
+    };
+    arm(-38, -124, true);
+    arm(-54, -114, false);
+
+    // HEAD — sleeps tipped back (snout to the sky), snaps down to face the thief
+    const wakeK = awake ? clamp01(easeOutBack(clamp01(tw / 220))) : 0;
+    const headRot = lerp(0.5 + b * 0.05, -0.14, wakeK) + Math.sin(now * 0.07) * 0.03 * roar;
+    ctx.save(); ctx.translate(-34, -172 - wakeK * 6); ctx.rotate(headRot);
+    spike(10, -54, 13, -0.2); spike(32, -44, 11, 0.4);
+    const jawA = awake ? roar * 0.62 : 0;
+    const hinge = [20, 8];
+    const rp = (x, y) => { const dx = x - hinge[0], dy = y - hinge[1], c = Math.cos(-jawA), sn = Math.sin(-jawA); return [hinge[0] + dx * c - dy * sn, hinge[1] + dx * sn + dy * c]; };
+    // mouth cavity
+    const f1 = rp(-100, 8), f2 = rp(-60, 10);
+    ctx.beginPath(); ctx.moveTo(26, 8); ctx.lineTo(-98, 7); ctx.lineTo(f1[0], f1[1]); ctx.lineTo(f2[0], f2[1]); ctx.lineTo(hinge[0], hinge[1]); ctx.closePath();
+    ctx.fillStyle = PAL.mouth; ctx.fill();
+    if (jawA > 0.12) { const tg = rp(-44, 12); ctx.fillStyle = PAL.tongue; ell(tg[0], tg[1] - 4, 28, 8, -jawA * 0.8); ctx.fill(); }
+    // lower jaw
+    ctx.save(); ctx.translate(hinge[0], hinge[1]); ctx.rotate(-jawA); ctx.translate(-hinge[0], -hinge[1]);
+    const jaw = () => { ctx.beginPath(); ctx.moveTo(46, 4); ctx.bezierCurveTo(50, 22, 28, 34, -10, 34); ctx.bezierCurveTo(-50, 34, -88, 28, -102, 16); ctx.bezierCurveTo(-108, 12, -106, 6, -98, 6); ctx.bezierCurveTo(-60, 10, -20, 10, 20, 8); ctx.bezierCurveTo(34, 7, 44, 6, 46, 4); ctx.closePath(); };
+    if (jawA > 0.15) { ctx.fillStyle = PAL.tooth; for (let i = 0; i < 5; i++) { const tx = -92 + i * 17; ctx.beginPath(); ctx.moveTo(tx - 5, 9); ctx.lineTo(tx, -1); ctx.lineTo(tx + 5, 9); ctx.closePath(); ctx.fill(); inkStroke(2); } }
+    cel(jaw, PAL.dino, PAL.dinoSh, -4, -6, 4);
+    ctx.restore();
+    // upper head
+    const head = () => { ctx.beginPath(); ctx.moveTo(46, 2); ctx.bezierCurveTo(50, -38, 22, -60, -16, -58); ctx.bezierCurveTo(-48, -56, -80, -48, -98, -30); ctx.bezierCurveTo(-112, -18, -110, 2, -98, 8); ctx.bezierCurveTo(-72, 13, -30, 13, 12, 10); ctx.bezierCurveTo(30, 9, 44, 8, 46, 2); ctx.closePath(); };
+    ctx.fillStyle = PAL.tooth;
+    if (jawA > 0.15) { for (let i = 0; i < 6; i++) { const tx = -90 + i * 16; ctx.beginPath(); ctx.moveTo(tx - 5, 8); ctx.lineTo(tx, 19); ctx.lineTo(tx + 5, 8); ctx.closePath(); ctx.fill(); inkStroke(2); } }
+    else { ctx.beginPath(); ctx.moveTo(-80, 9); ctx.lineTo(-76, 18); ctx.lineTo(-72, 9); ctx.closePath(); ctx.fill(); inkStroke(2); }
+    cel(head, PAL.dino, PAL.dinoSh, -7, -9, 4, { c: 'rgba(255,255,255,0.2)', x: -30, y: -44, rx: 30, ry: 9, r: -0.12 });
+    // nostrils + a happy snoozing cheek
+    ctx.fillStyle = PAL.dinoDk; ell(-99, -21, 4.2, 3, 0.4); ctx.fill(); ell(-88, -27, 3, 2.2, 0.4); ctx.fill();
+    if (!awake) { ctx.fillStyle = 'rgba(255,130,120,0.32)'; ell(6, -4, 12, 7, 0); ctx.fill(); }
+    // eyes / shades
+    if (!awake) {
+      sunglasses(-52, -30, -14, -35);
+      anchor.shades = toWorld(-33, -32); anchor.shadesRot = headRot;
+    } else {
+      dinoEye(-52, -28, 13, smug); dinoEye(-14, -33, 13.5, smug);
+      ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-70, -48); ctx.lineTo(-40, -39); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-26, -45); ctx.lineTo(4, -55); ctx.stroke();
+    }
+    // SNOT BUBBLE — breathes in and out; big and wobbly = risky grab
+    if (!awake) {
+      const r = fx.bubbleR * (0.66 + 0.34 * b);
+      const wob = (0.03 + riskVis * 0.1) * Math.sin(now * 0.021);
+      const nx = -103, ny = -24, cx = nx - r * 0.72, cy = ny - r * 0.62;
+      ctx.fillStyle = 'rgba(210,240,255,0.6)'; ell(cx, cy, r * (1 + wob), r * (1 - wob)); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(42,27,20,0.8)'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(2, r * 0.14); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.66, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; circ(cx + r * 0.38, cy + r * 0.36, Math.max(1.4, r * 0.09)); ctx.fill();
+      anchor.bubble = toWorld(cx, cy);
+    }
+    anchor.mouth = toWorld(-104, 18);
+    anchor.zzz = toWorld(-6, -64);
+    ctx.restore(); // head
+    ctx.restore(); // dino
+  }
+
+  function spike(x, y, h, a) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    cel(() => { ctx.beginPath(); ctx.moveTo(-h * 0.55, 4); ctx.quadraticCurveTo(-h * 0.2, -h * 0.7, 0, -h); ctx.quadraticCurveTo(h * 0.25, -h * 0.6, h * 0.55, 4); ctx.closePath(); }, PAL.spike, PAL.spikeSh, -2, -2, 3.2);
+    ctx.restore();
+  }
+  function lensPath(x, y) {
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 11); ctx.lineTo(x + 18, y - 12);
+    ctx.quadraticCurveTo(x + 19, y + 10, x + 4, y + 11); ctx.lineTo(x - 6, y + 11);
+    ctx.quadraticCurveTo(x - 19, y + 10, x - 18, y - 11); ctx.closePath();
+  }
+  function sunglasses(x1, y1, x2, y2) {
+    ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x2 + 17, y2 - 6); ctx.lineTo(x2 + 50, y2 + 8); ctx.stroke();   // temple arm
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x1 + 15, y1 - 6); ctx.quadraticCurveTo((x1 + x2) / 2, y1 - 12, x2 - 15, y2 - 6); ctx.stroke();   // bridge
+    for (const [x, y] of [[x1, y1], [x2, y2]]) {
+      const lg = ctx.createLinearGradient(x, y - 12, x, y + 12); lg.addColorStop(0, '#2f4a55'); lg.addColorStop(1, '#0b1418');
+      lensPath(x, y); ctx.fillStyle = lg; ctx.fill();
+      ctx.save(); lensPath(x, y); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x - 12, y + 12); ctx.lineTo(x + 6, y - 14); ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 2, y + 12); ctx.lineTo(x + 14, y - 10); ctx.stroke();
+      ctx.restore();
+      lensPath(x, y); inkStroke(4);
+    }
+  }
+  function dinoEye(x, y, r, smug) {
+    ell(x, y, r, r * 1.05); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.save(); ell(x, y, r, r * 1.05); ctx.clip();
+    ctx.fillStyle = INK; circ(x - 4, y + 3, r * 0.34); ctx.fill();
+    ctx.fillStyle = '#ffffff'; circ(x - 5.5, y + 1, r * 0.1); ctx.fill();
+    if (smug) { ctx.fillStyle = PAL.dino; ctx.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r + 2); }
+    ctx.restore();
+    if (smug) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); }
+    ell(x, y, r, r * 1.05); inkStroke(3.5);
+  }
+
+  // Sunglasses knocked off by the wake-up: fly, spin, land in the grass.
+  function drawShades(now, dt) {
+    const sh = fx.shades;
+    if (!sh) return;
+    const k = dt / 16.67, s = L.dino.s;
+    if (!sh.landed) {
+      sh.vy += 0.55 * s * k; sh.x += sh.vx * k; sh.y += sh.vy * k; sh.rot += sh.vr * k;
+      if (sh.y >= L.floorY - 6 * s && sh.vy > 0) { sh.y = L.floorY - 6 * s; sh.landed = true; sh.rot = 0.1; }
+    }
+    ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot); ctx.scale(s * 0.9, s * 0.9);
+    sunglasses(-19, 2, 19, -2);
+    ctx.restore();
+  }
+
+  function drawZzz(view, now) {
+    if (!anchor.zzz || view.popAt >= 0 || view.phase === 'CRACK') return;
+    const s = L.s, calm = 1 - bubbleRisk() * 0.75;
+    for (let i = 0; i < 3; i++) {
+      const p = (now * 0.00042 + i / 3) % 1;
+      const size = (14 + p * 16 + i * 2) * s;
+      ctx.globalAlpha = Math.min(1, p * 4) * (1 - p) * calm;
+      outlinedText('Z', anchor.zzz.x + (p * 46 + Math.sin(p * 6 + i) * 6) * s, anchor.zzz.y - p * 78 * s, size, '#ffffff', size * 0.2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* -------------------------------- bandit ------------------------------- */
+  function sackSize(view) {
+    if (view.level <= 0) return 0.82;
+    const k = clamp01(Math.log(view.multiplier) / Math.log(40));
+    return Math.min(L.portrait ? 1.8 : 2.1, 1 + k * 1.15);
+  }
+
+  function banditPose(view, now) {
+    const s = L.bandit.s;
+    const p = {
+      x: L.bandit.x, y: L.bandit.y, rot: 0, flip: 1, scale: 1, sqy: 1,
+      crouch: 0.5, lean: 0.1, step: null, run: false, ground: true,
+      hand: 'rest', hx: 26, hy: -46, finger: false,
+      eyes: 'normal', look: 1, mouth: 'grin', brow: 0,
+      sweat: false, hairUp: 0, exclaim: false, tremble: false,
+      sack: sackSize(view), sackBump: 0, peek: (view.stack || []).slice(-3),
+      hold: null, toss: null, visible: true, bandage: !!view.bandaged,
+    };
+    const ex = (L.egg.x - L.bandit.x) / s, ey = (L.egg.y - L.bandit.y) / s;   // egg in bandit units
+    const grip = [ex - 4, ey + 10];                                              // hand just under the egg
+    const hover = [ex - 8, ey - 14 + Math.sin(now * 0.02) * 2.5];
+    const ph = view.phase;
+
+    if (ph === 'IDLE') {
+      const q = enterProgress(view, now);
+      if (q < 1) {       // tiptoeing back in from the left
+        p.x = lerp(-80 * s, L.bandit.x, q);
+        p.step = now * 0.011; p.crouch = 0.55; p.lean = 0.24;
+        p.hand = 'paw'; p.eyes = 'shifty'; p.look = 1; p.mouth = 'grin';
+      } else {           // hiding by the nest: finger to lips
+        p.crouch = 0.62 + Math.sin(now * 0.003) * 0.04; p.lean = 0.06;
+        p.hand = 'shh'; p.finger = true; p.eyes = 'shifty'; p.look = (now % 5200) < 2600 ? 1 : -1; p.mouth = 'shh';
+      }
+    } else if (ph === 'REVEAL' || ph === 'LAUNCHING') {
+      const cls = view.reveal ? view.reveal.cls : null;
+      p.crouch = 0.45; p.lean = 0.2; p.look = 1;
+      p.sweat = view.dangerFrac > 0.5;
+      p.eyes = cls === 'golden' ? 'dollar' : 'normal';
+      p.mouth = cls === 'golden' ? 'grinBig' : view.dangerFrac > 0.55 ? 'worried' : 'grin';
+      if (view.reveal) { p.hand = 'hover'; [p.hx, p.hy] = hover; }
+      const g = view.grab;
+      if (g) {
+        const tw = clamp01((now - g.at) / g.windup);
+        const tf = clamp01((now - g.at - g.windup) / g.dur);
+        if (now < g.at + g.windup) {                                // reach for it
+          p.hand = 'reach'; p.hx = lerp(hover[0], grip[0], easeOut(tw)); p.hy = lerp(hover[1], grip[1], easeOut(tw));
+          p.lean = 0.2 + 0.12 * tw; p.eyes = 'shifty';
+        } else if (tf < 0.5 || !g.caught) {                        // got it… lifting… (same for win and loss)
+          const lift = easeOut(clamp01(tf / 0.5)) * 10;
+          p.hand = 'hold'; p.hx = grip[0]; p.hy = grip[1] - lift; p.hold = g.cls;
+          p.lean = 0.32; p.eyes = 'shifty'; p.mouth = 'grin';
+          if (!g.caught && view.popAt >= 0) { p.eyes = 'wide'; p.hairUp = clamp01((now - view.popAt) / 120); p.exclaim = true; p.mouth = 'o'; p.tremble = true; p.sweat = true; }
+        } else {                                                    // YANK and toss it over the shoulder
+          const u = (tf - 0.5) / 0.5, yank = easeOut(clamp01(u / 0.3));
+          p.hand = 'toss'; p.hx = lerp(grip[0], -6, yank); p.hy = lerp(grip[1] - 10, -150, yank);
+          p.lean = lerp(0.32, -0.16, yank); p.eyes = 'happy'; p.mouth = 'grinBig';
+          if (u < 0.3) p.hold = g.cls; else p.toss = { cls: g.cls, v: clamp01((u - 0.3) / 0.7) };
+        }
+      }
+    } else if (ph === 'CASHOUT') {
+      const q = clamp01((now - view.cashAt) / view.cashDur);
+      p.flip = -1; p.eyes = 'happy'; p.mouth = 'grinBig'; p.crouch = 0.25;
+      if (q < 0.16) { p.y -= Math.sin((q / 0.16) * Math.PI) * 18 * s; p.hand = 'up'; p.lean = -0.05; }
+      else {
+        const k = easeIn(seg(q, 0.16, 0.74));
+        p.x = lerp(L.bandit.x, -170 * s, k); p.run = true; p.step = now * 0.045; p.lean = 0.3; p.hand = 'run';
+        if (q > 0.74) p.visible = false;
+      }
+    } else if (ph === 'CRACK') {
+      const pb = clamp01((now - view.bustAt) / view.bustDur);
+      if (pb < 0.42) {
+        p.eyes = 'wide'; p.hairUp = 1; p.exclaim = true; p.mouth = 'o'; p.tremble = true; p.sweat = true;
+        p.crouch = 0.3; p.lean = -0.14;
+        if (pb < 0.18) { p.hand = 'hold'; p.hx = grip[0]; p.hy = grip[1] - 10; p.hold = view.bustEgg; }
+        else { p.hand = 'up'; }
+      } else {
+        const q = seg(pb, 0.42, 0.95);
+        const tx = W * 0.1, ty = L.top + 6;
+        p.x = lerp(L.bandit.x, tx, easeOut(q)); p.y = lerp(L.bandit.y, ty, easeOut(q));
+        p.rot = -q * 11; p.scale = lerp(1, 0.18, easeIn(q)); p.ground = false;
+        p.eyes = 'spiral'; p.mouth = 'o'; p.hairUp = 1; p.hand = 'up'; p.sack = 0; p.crouch = 0.1; p.lean = 0;
+        if (q >= 1) p.visible = false;
+      }
+    }
+
+    // catch hop overlays whatever pose is active
+    if (view.catchAt >= 0 && now - view.catchAt < view.catchDur && ph !== 'CASHOUT' && ph !== 'CRACK') {
+      const k = clamp01((now - view.catchAt) / view.catchDur);
+      p.y -= Math.sin(k * Math.PI) * 12 * s; p.sqy = 1 + Math.sin(k * Math.PI) * 0.06;
+      p.sackBump = 1 - k; p.eyes = 'happy'; p.mouth = 'grinBig';
+      if (p.hand === 'rest') { p.hand = 'up'; }
+    }
+    return p;
+  }
+
+  function enterProgress(view, now) {
+    const e = view.enter;
+    if (!e) return 1;
+    return clamp01(e.p0 + (1 - e.p0) * ((now - e.at) / e.dur));
+  }
+
+  function drawBandit(view, now) {
+    const p = banditPose(view, now);
+    if (!p.visible) return;
+    const s = L.bandit.s * p.scale;
+    if (p.ground) { ctx.fillStyle = 'rgba(40,80,20,0.25)'; ell(p.x, L.floorY + 1, 32 * s, 7 * s); ctx.fill(); }
+
+    // run dust
+    if (p.run && now - fx.dustT > 45) { fx.dustT = now; parts.push({ kind: 'dust', x: p.x + 16 * s, y: L.floorY - 4 * s, vx: 1.2 + Math.random(), vy: -0.6 - Math.random() * 0.6, g: 0, life: 0, max: 480, size: (8 + Math.random() * 7) * s }); }
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.rot) { ctx.translate(0, -70 * s); ctx.rotate(p.rot); ctx.translate(0, 70 * s); }
+    ctx.scale(s * p.flip, s * p.sqy);
+
+    const co = p.crouch * 12, hipY = -30 + co;
+    // LEGS (root frame)
+    const leg = (hx, fx0, phase, far) => {
+      let fx1 = fx0, fy = 0;
+      if (p.step !== null) {
+        const stride = p.run ? 16 : 11, lift = p.run ? 13 : 10;
+        fx1 = fx0 + Math.sin(p.step + phase) * stride; fy = -Math.max(0, Math.cos(p.step + phase)) * lift;
+      }
+      const k = ik(hx, hipY, fx1, fy - 3, 17, 17, -1);
+      limb([hx, hipY, k.ex, k.ey, fx1, fy - 3], 11, far ? PAL.skinSh : PAL.skin, 3.2);
+      ctx.save(); ctx.translate(fx1 + 4, fy - 3); ctx.rotate(p.step !== null ? -0.25 : -0.12);
+      cel(() => ell(2, 0, 11, 5.8), far ? PAL.skinSh : PAL.skin, PAL.skinSh, -2, -2, 3.2);
+      ctx.restore();
+    };
+    leg(-8, -12, Math.PI, true);
+    leg(8, 12, 0, false);
+
+    // UPPER BODY frame: hips pivot for crouch + lean
+    ctx.save();
+    ctx.translate(0, co - 30); ctx.rotate(p.lean); ctx.translate(0, 30);
+    if (p.tremble) ctx.translate(Math.sin(now * 0.09) * 1.8, 0);
+    const toUpper = (x, y) => { const yy = y - co + 30, c = Math.cos(-p.lean), sn = Math.sin(-p.lean); return [x * c - yy * sn, x * sn + yy * c - 30]; };
+
+    // FRONT ARM target (raised arms tuck behind the head so they never hide his face)
+    const [ux, uy] = toUpper(p.hx, p.hy);
+    let hx = ux, hy = uy;
+    if (p.hand === 'shh') { hx = 25; hy = -84; }
+    else if (p.hand === 'paw') { hx = 30 + Math.sin(now * 0.011) * 2; hy = -80; }
+    else if (p.hand === 'up') { hx = 24 + Math.sin(now * 0.06) * 3; hy = -150; }
+    else if (p.hand === 'run') { hx = 16 + Math.sin(p.step) * 16; hy = -54 - Math.abs(Math.cos(p.step)) * 6; }
+    else if (p.hand === 'rest') { hx = 26; hy = -48; }
+    const behind = p.hand === 'toss' || p.hand === 'up';
+    const bone = behind ? 38 : 29;   // rubber-hose stretch for the big moves
+    const arm = ik(15, -71, hx, hy, bone, bone, 1);
+    anchor.hand = toWorld(arm.hx + 4, arm.hy - 10);
+    const heldSize = p.hold === 'golden' ? 1.2 : p.hold === 'blue' ? 1.1 : 1;
+    const frontArm = () => {
+      if (p.hold) egg(arm.hx + 4, arm.hy - 10, 17 * heldSize, 22 * heldSize, p.hold, 0.15, now, true);
+      limb([15, -71, arm.ex, arm.ey, arm.hx, arm.hy], 9.5, PAL.skin, 3.2);
+      cel(() => circ(arm.hx, arm.hy, 7.5), PAL.skin, PAL.skinSh, -1.5, -2, 3);
+      if (p.finger) limb([arm.hx + 1, arm.hy - 4, arm.hx + 2, arm.hy - 15], 4.5, PAL.skin, 2.4);
+    };
+
+    // SACK (on his back) + back arm gripping it
+    const sk = drawSack(p, now);
+    if (sk) {
+      // the tossed egg arcs over his head and drops in behind him
+      if (p.toss && p.toss.v < 0.96) {
+        const v = p.toss.v, sx = arm.hx + 4, sy = arm.hy - 10;
+        egg(lerp(sx, sk.mx, v), lerp(sy, sk.my - 4, v) - Math.sin(v * Math.PI) * 34, 14, 18, p.toss.cls, v * 7, now, false);
+      }
+      const e = ik(-14, -72, sk.gx, sk.gy, 20, 20, 1);
+      limb([-14, -72, e.ex, e.ey, sk.gx, sk.gy], 9, PAL.skinSh, 3.2);
+      cel(() => circ(sk.gx, sk.gy, 6.5), PAL.skinSh, PAL.skinSh, 0, 0, 3);
+    } else {
+      limb([-14, -72, -26, -96, -30, -122], 9, PAL.skinSh, 3.2);   // arms up in the air
+      cel(() => circ(-30, -122, 6.5), PAL.skinSh, PAL.skinSh, 0, 0, 3);
+    }
+    if (behind) frontArm();
+
+    // TUNIC (leopard print)
+    const tunic = () => { ctx.beginPath(); ctx.moveTo(-20, -78); ctx.quadraticCurveTo(0, -88, 22, -78); ctx.bezierCurveTo(30, -64, 30, -46, 25, -30); ctx.lineTo(17, -24); ctx.lineTo(9, -31); ctx.lineTo(1, -23); ctx.lineTo(-7, -31); ctx.lineTo(-15, -24); ctx.lineTo(-23, -31); ctx.bezierCurveTo(-29, -46, -29, -64, -20, -78); ctx.closePath(); };
+    cel(tunic, PAL.tunic, PAL.tunicSh, -4, -5, 0);
+    ctx.save(); tunic(); ctx.clip(); ctx.fillStyle = PAL.spot;
+    for (const [x, y, rx, ry] of SPOTS) { ell(x, y, rx, ry, x * 0.1); ctx.fill(); }
+    ctx.restore();
+    tunic(); inkStroke(3.4);
+
+    drawBanditHead(p, now);
+    if (!behind) frontArm();
+    ctx.restore(); // upper body
+    ctx.restore(); // bandit
+  }
+
+  // Returns the grip point + mouth of the sack (upper-body coords), or null.
+  function drawSack(p, now) {
+    if (p.sack <= 0) return null;
+    const ss = p.sack * (1 + p.sackBump * 0.14), R = 24 * ss;
+    const cx = -20 - R * 0.8, cy = -56 + R * 0.28;
+    const mx = cx + R * 0.1, my = cy - R * 0.9;
+    const body = () => {
+      ctx.beginPath(); ctx.moveTo(mx - R * 0.48, my + R * 0.04);
+      ctx.bezierCurveTo(cx - R * 1.3, cy - R * 0.3, cx - R * 1.18, cy + R * 1.0, cx, cy + R * 0.98);
+      ctx.bezierCurveTo(cx + R * 1.18, cy + R * 1.0, cx + R * 1.24, cy - R * 0.3, mx + R * 0.48, my + R * 0.04);
+      ctx.closePath();
+    };
+    cel(body, PAL.sack, PAL.sackSh, -R * 0.18, -R * 0.16, 3.4);
+    // patch with a $ (loot!)
+    ctx.save(); ctx.translate(cx - R * 0.12, cy + R * 0.32); ctx.rotate(-0.14);
+    rrect(-R * 0.36, -R * 0.3, R * 0.72, R * 0.6, R * 0.12); ctx.fillStyle = PAL.patch; ctx.fill(); inkStroke(2.4);
+    outlinedText('$', 0, R * 0.02, R * 0.5, '#9a6a2c', 0);
+    ctx.restore();
+    // opening, eggs peeking out, rolled lip
+    ell(mx, my, R * 0.5, R * 0.17); ctx.fillStyle = PAL.sackIn; ctx.fill(); inkStroke(3);
+    p.peek.forEach((cls, i) => { const n = p.peek.length; egg(mx + (i - (n - 1) / 2) * R * 0.3, my - 3, 7.5, 9.5, cls, (i - 1) * 0.25, now, false); });
+    ctx.beginPath(); ctx.ellipse(mx, my, R * 0.5, R * 0.17, 0, 0.1, Math.PI - 0.1);
+    ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = PAL.sack; ctx.lineWidth = 4; ctx.stroke();
+    anchor.sack = toWorld(cx, cy); anchor.sackMouth = toWorld(mx, my); anchor.sackR = R * L.bandit.s;
+    return { gx: mx + R * 0.48, gy: my + 2, mx, my };
+  }
+
+  function drawBanditHead(p, now) {
+    ctx.save(); ctx.translate(6, -112);
+    // mask ribbons flutter behind
+    const flap = Math.sin(now * 0.012) * 3 + (p.run || !p.ground ? Math.sin(now * 0.05) * 5 : 0);
+    ctx.fillStyle = PAL.mask;
+    ctx.beginPath(); ctx.moveTo(-30, -6); ctx.quadraticCurveTo(-46, -14 + flap, -60, -8 + flap); ctx.lineTo(-57, -1 + flap); ctx.quadraticCurveTo(-44, -4 + flap * 0.5, -30, 1); ctx.closePath(); ctx.fill(); inkStroke(2.4);
+    ctx.beginPath(); ctx.moveTo(-30, 0); ctx.quadraticCurveTo(-42, 4 - flap, -54, 10 - flap); ctx.lineTo(-50, 15 - flap); ctx.quadraticCurveTo(-40, 8, -30, 5); ctx.closePath(); ctx.fill(); inkStroke(2.4);
+    // ear + head
+    cel(() => circ(-30, 6, 9), PAL.skin, PAL.skinSh, -2, -2, 3.2);
+    const head = () => ell(0, 0, 36, 34);
+    cel(head, PAL.skin, PAL.skinSh, -5, -6, 0);
+    ctx.save(); head(); ctx.clip();
+    ctx.fillStyle = 'rgba(70,80,110,0.17)'; ell(16, 22, 26, 14); ctx.fill();   // stubble
+    ctx.fillStyle = 'rgba(255,120,110,0.35)'; ell(27, 13, 6, 4); ctx.fill();    // blush
+    // burglar mask band
+    ctx.beginPath(); ctx.moveTo(-40, -8); ctx.quadraticCurveTo(0, -15, 40, -9); ctx.lineTo(40, 8); ctx.quadraticCurveTo(0, 3, -40, 9); ctx.closePath();
+    ctx.fillStyle = PAL.mask; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-34, -7); ctx.quadraticCurveTo(0, -13, 36, -8); ctx.stroke();
+    ctx.restore();
+    head(); inkStroke(3.4);
+    // eyes
+    for (const [x, y] of [[6, -1], [24, -2]]) banditEye(x, y, p, now);
+    // unibrow
+    ctx.strokeStyle = PAL.hair; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    const bu = p.eyes === 'wide' ? -6 : p.mouth === 'worried' ? -2 : 0;
+    ctx.beginPath(); ctx.moveTo(-6, -15 + bu); ctx.quadraticCurveTo(14, -22 + bu, 34, -16 + bu); ctx.stroke();
+    // nose
+    cel(() => circ(38, 11, 9.5), PAL.nose, PAL.skinSh, -2, -2, 3.2);
+    // mouth
+    ctx.lineCap = 'round';
+    if (p.mouth === 'grinBig') {
+      ctx.beginPath(); ctx.moveTo(8, 19); ctx.quadraticCurveTo(21, 36, 34, 17); ctx.closePath(); ctx.fillStyle = '#5a1a22'; ctx.fill();
+      ctx.save(); ctx.clip(); ctx.fillStyle = '#fff'; ctx.fillRect(6, 16, 30, 5); ctx.fillStyle = PAL.tongue; ell(21, 30, 7, 4); ctx.fill(); ctx.restore();
+      inkStroke(3);
+    } else if (p.mouth === 'o') {
+      ell(22, 24, 5.5, 7); ctx.fillStyle = '#5a1a22'; ctx.fill(); inkStroke(3);
+    } else if (p.mouth === 'worried') {
+      ctx.beginPath(); ctx.moveTo(10, 24); ctx.quadraticCurveTo(16, 19, 22, 23); ctx.quadraticCurveTo(28, 27, 33, 21); inkStroke(3);
+    } else if (p.mouth === 'shh') {
+      ctx.beginPath(); ctx.moveTo(14, 22); ctx.quadraticCurveTo(21, 26, 28, 22); inkStroke(3);
+    } else {
+      ctx.beginPath(); ctx.moveTo(9, 20); ctx.quadraticCurveTo(21, 30, 33, 17); inkStroke(3);
+      ctx.fillStyle = '#fff'; ctx.fillRect(17, 21.5, 5, 4); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(17, 21.5, 5, 4);
+    }
+    // hair (stands on end when scared) + a bone stuck in it
+    ctx.save(); ctx.translate(0, -18); ctx.scale(1, 1 + p.hairUp * 0.55); ctx.translate(0, 18);
+    const hair = () => { ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-42, -10); ctx.lineTo(-34, -13); ctx.lineTo(-40, -26); ctx.lineTo(-27, -24); ctx.lineTo(-28, -40); ctx.lineTo(-14, -31); ctx.lineTo(-8, -46); ctx.lineTo(2, -33); ctx.lineTo(12, -45); ctx.lineTo(16, -31); ctx.lineTo(28, -38); ctx.lineTo(27, -25); ctx.lineTo(38, -24); ctx.lineTo(33, -15); ctx.quadraticCurveTo(14, -25, -4, -22); ctx.quadraticCurveTo(-26, -19, -36, 0); ctx.closePath(); };
+    cel(hair, PAL.hair, PAL.hairSh, -3, -3, 3.4);
+    ctx.restore();
+    ctx.save(); ctx.translate(-9, -36 - p.hairUp * 12); ctx.rotate(-0.32);
+    const bone = () => { rrect(-13, -3.2, 26, 6.4, 3); };
+    for (const [bx, by] of [[-13, -3.5], [-13, 3.5], [13, -3.5], [13, 3.5]]) { cel(() => circ(bx, by, 4.4), PAL.bone, PAL.boneSh, -1, -1, 2.4); }
+    cel(bone, PAL.bone, PAL.boneSh, -1, -1, 0);
+    ctx.restore();
+    if (p.bandage) {   // souvenir from the last bust
+      ctx.save(); ctx.translate(-15, 19); ctx.rotate(-0.45);
+      for (const a of [0, Math.PI / 2]) { ctx.save(); ctx.rotate(a); rrect(-11, -3.5, 22, 7, 3); ctx.fillStyle = '#fbe0bd'; ctx.fill(); inkStroke(2); ctx.restore(); }
+      ctx.restore();
+    }
+    if (p.sweat) {
+      const t = (now * 0.0018) % 1;
+      ctx.globalAlpha = 1 - t; ctx.fillStyle = '#8fd8ff';
+      const sx = -32, sy = -16 + t * 22;
+      ctx.beginPath(); ctx.moveTo(sx, sy - 8); ctx.quadraticCurveTo(sx + 6, sy, sx, sy + 5); ctx.quadraticCurveTo(sx - 6, sy, sx, sy - 8); ctx.fill(); inkStroke(2);
+      ctx.globalAlpha = 1;
+    }
+    if (p.exclaim) {
+      const bounce = Math.abs(Math.sin(now * 0.02)) * 4;
+      outlinedText('!', 8, -70 - p.hairUp * 14 - bounce, 34, '#ff4b3e', 7);
+    }
+    ctx.restore();
+  }
+
+  function banditEye(x, y, p, now) {
+    const blink = p.eyes === 'normal' && (now % 3900) < 110;
+    ctx.lineCap = 'round';
+    if (p.eyes === 'happy' || blink) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); if (blink) { ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); } else ctx.arc(x, y + 3, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke(); return;
+    }
+    if (p.eyes === 'spiral') {
+      ell(x, y, 7.5, 8.5); ctx.fillStyle = '#fff'; ctx.fill(); inkStroke(2);
+      ctx.beginPath(); for (let a = 0; a < 11; a += 0.4) { const rr = a * 0.6, px = x + Math.cos(a + now * 0.02) * rr, py = y + Math.sin(a + now * 0.02) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } inkStroke(1.6);
+      return;
+    }
+    const wide = p.eyes === 'wide';
+    const rx = wide ? 9.5 : 7, ry = wide ? 11 : p.eyes === 'shifty' ? 6.2 : 8;
+    ell(x, y, rx, ry); ctx.fillStyle = '#ffffff'; ctx.fill(); inkStroke(2);
+    if (p.eyes === 'dollar') { outlinedText('$', x, y + 1, 15, '#27a646', 0); return; }
+    const px = x + (wide ? 0 : p.look * (p.eyes === 'shifty' ? 3.2 : 2.4)), py = y + 1;
+    ctx.fillStyle = INK; circ(px, py, wide ? 2.4 : 3.4); ctx.fill();
+    ctx.fillStyle = '#fff'; circ(px - 1.2, py - 1.2, 1.1); ctx.fill();
+  }
+
+  /* ----------------------------- effects/fx ------------------------------ */
+  function detect(view, now) {
+    if (view.phase === 'IDLE') { fx.shades = null; fx.dropped = fx.sackDropped = fx.twinkled = false; fx.ringsFired = 0; }
+    const s = L.s;
+    // egg caught → sparkles + a cheeky word at the sack
+    if (view.level > fx.level && view.level > 0 && anchor.sackMouth) {
+      const cls = (view.stack && view.stack[view.level - 1]) || 'normal';
+      const col = cls === 'golden' ? '#ffd540' : cls === 'blue' ? '#8cc4ff' : '#ffffff';
+      burst('spark', anchor.sackMouth.x, anchor.sackMouth.y, cls === 'golden' ? 16 : 9, col);
+      const word = cls === 'golden' ? 'GOLD!' : CATCH_WORDS[fx.word++ % CATCH_WORDS.length];
+      floats.push({ text: word, x: anchor.sackMouth.x - 8 * s, y: anchor.sackMouth.y - 44 * s, vy: -0.5, life: 0, max: 820, size: (cls === 'golden' ? 30 : 24) * s, color: col, rot: -0.12 });
+    }
+    fx.level = view.level;
+    // reveal → golden/blue sparkle
+    const rk = view.reveal ? view.reveal.cls + ':' + view.reveal.at : '';
+    if (rk && rk !== fx.revealKey && view.reveal.cls !== 'normal') burst('spark', L.egg.x, L.egg.y, view.reveal.cls === 'golden' ? 14 : 7, view.reveal.cls === 'golden' ? '#ffe46b' : '#b8d8ff');
+    fx.revealKey = rk;
+    // bubble POP → droplets, the shades take off
+    if (view.popAt >= 0 && view.popAt !== fx.popAt) {
+      if (anchor.bubble) {
+        burst('drop', anchor.bubble.x, anchor.bubble.y, 8, '#cdeeff');
+        floats.push({ text: 'POP!', x: anchor.bubble.x, y: anchor.bubble.y - 10 * s, vy: -0.4, life: 0, max: 700, size: 26 * s, color: '#ffffff', rot: 0.12 });
+      }
+      if (anchor.shades) fx.shades = { x: anchor.shades.x, y: anchor.shades.y, rot: anchor.shadesRot, vx: 2.6 * s, vy: -9 * s, vr: 0.24, landed: false };
+    }
+    fx.popAt = view.popAt;
+    // ROAR
+    if (view.bustAt >= 0 && view.bustAt !== fx.bustAt && anchor.mouth) {
+      floats.push({ text: 'ROAR!', x: (anchor.zzz ? anchor.zzz.x : anchor.mouth.x) + 10 * s, y: (anchor.zzz ? anchor.zzz.y : anchor.mouth.y) - 44 * s, vy: -0.2, life: 0, max: 900, size: 40 * s, color: '#ffe14d', rot: -0.12, burst: true });
+    }
+    fx.bustAt = view.bustAt;
+    if (view.phase === 'CRACK') {
+      const pb = (now - view.bustAt) / view.bustDur;
+      while (fx.ringsFired < 3 && pb >= 0.04 + fx.ringsFired * 0.1 && anchor.mouth) {
+        rings.push({ x: anchor.mouth.x, y: anchor.mouth.y, life: 0, max: 460, r0: 14 * s, r1: 120 * s });
+        fx.ringsFired++;
+      }
+      if (pb >= 0.18 && !fx.dropped && anchor.hand) { fx.dropped = true; parts.push({ kind: 'fallEgg', cls: view.bustEgg || 'normal', x: anchor.hand.x, y: anchor.hand.y, vx: -0.6, vy: -2, g: 0.5, life: 0, max: 2000, size: 1, rot: 0, vr: -0.12 }); }
+      if (pb >= 0.42 && !fx.sackDropped && anchor.sack && view.level > 0) {
+        fx.sackDropped = true;
+        parts.push({ kind: 'sack', x: anchor.sack.x, y: anchor.sack.y, vx: -0.4, vy: -3, g: 0.55, life: 0, max: 2400, size: anchor.sackR, rot: 0, vr: -0.03 });
+      }
+      if (pb >= 0.93 && !fx.twinkled) { fx.twinkled = true; parts.push({ kind: 'twinkle', x: W * 0.1, y: L.top + 6, vx: 0, vy: 0, g: 0, life: 0, max: 700, size: 22 * s }); }
+    }
+    // cash-out → coins fly out of the sack
+    if (view.cashAt >= 0 && view.cashAt !== fx.cashAt && anchor.sackMouth) {
+      burst('coin', anchor.sackMouth.x, anchor.sackMouth.y, 18);
+      burst('spark', anchor.sackMouth.x, anchor.sackMouth.y, 10, '#fff3a0');
+    }
+    fx.cashAt = view.cashAt;
+  }
+
+  function burst(kind, x, y, n, color) {
+    const s = L.s;
+    for (let i = 0; i < n; i++) {
+      const a = kind === 'coin' ? -Math.PI / 2 + (Math.random() - 0.5) * 1.8 : Math.random() * TAU;
+      const sp = (kind === 'coin' ? 5 + Math.random() * 7 : kind === 'drop' ? 2 + Math.random() * 4 : 2 + Math.random() * 5) * clamp(s, 0.7, 1.3);
+      parts.push({
+        kind, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (kind === 'coin' ? 3 : 0),
+        g: kind === 'spark' ? 0.06 : kind === 'drop' ? 0.3 : 0.45, life: 0, max: 520 + Math.random() * 480,
+        size: (kind === 'coin' ? 8 + Math.random() * 4 : kind === 'drop' ? 3 + Math.random() * 3 : 4 + Math.random() * 5) * clamp(s, 0.7, 1.3),
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, color,
+      });
+    }
+  }
+
+  function splat(x, y, n) {
+    const s = L.s;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI * (0.1 + Math.random() * 0.8);
+      const sp = (2 + Math.random() * 5) * s;
+      parts.push({ kind: i % 3 ? 'yolk' : 'shell', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.4, life: 0, max: 600 + Math.random() * 400, size: (3 + Math.random() * 5) * s, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, color: '#ffc21f' });
+    }
+    parts.push({ kind: 'puddle', x, y: L.floorY + 2, vx: 0, vy: 0, g: 0, life: 0, max: 1400, size: 26 * s });
+  }
+
+  function drawFx(now, dt) {
+    const k = dt / 16.67, s = L.s;
+    // shockwave arcs from the roar
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i]; r.life += dt; const t = r.life / r.max;
+      if (t >= 1) { rings.splice(i, 1); continue; }
+      const rad = lerp(r.r0, r.r1, easeOut(t));
+      ctx.globalAlpha = 1 - t * t; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(r.x, r.y, rad, Math.PI * 0.74, Math.PI * 1.2);
+      ctx.strokeStyle = INK; ctx.lineWidth = (7 * (1 - t) + 3) * s; ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = (5 * (1 - t) + 1.5) * s; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life += dt; p.vy += p.g * k; p.x += p.vx * k; p.y += p.vy * k; p.rot += (p.vr || 0) * k;
+      const t = p.life / p.max;
+      if (p.kind === 'fallEgg' && p.y >= L.floorY - 8 * s) { splat(p.x, L.floorY - 6 * s, 14); parts.splice(i, 1); continue; }
+      if (p.kind === 'sack' && p.y >= L.floorY - p.size * 0.6) { splat(p.x, L.floorY - 8 * s, 26); shake(6, 200); floats.push({ text: 'SPLAT!', x: p.x, y: p.y - 34 * s, vy: -0.4, life: 0, max: 800, size: 26 * s, color: '#ffc21f', rot: 0.1 }); parts.splice(i, 1); continue; }
+      if (t >= 1) { parts.splice(i, 1); continue; }
+      const a = clamp01(p.kind === 'twinkle' ? Math.sin(t * Math.PI) : 1 - Math.pow(t, 2));
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      if (p.kind === 'coin') {
+        const sx = Math.abs(Math.cos(p.life * 0.012)) * 0.8 + 0.2;
+        ctx.scale(sx, 1); circ(0, 0, p.size); ctx.fillStyle = '#ffd540'; ctx.fill(); inkStroke(2);
+        ctx.fillStyle = '#fff6b8'; circ(-p.size * 0.3, -p.size * 0.3, p.size * 0.28); ctx.fill();
+      } else if (p.kind === 'spark') { ctx.fillStyle = p.color || '#fff'; star4(0, 0, p.size); }
+      else if (p.kind === 'drop') { ctx.fillStyle = p.color; circ(0, 0, p.size); ctx.fill(); ctx.strokeStyle = 'rgba(42,27,20,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+      else if (p.kind === 'dust') { ctx.globalAlpha = a * 0.7; ctx.fillStyle = '#f1e2c2'; circ(0, 0, p.size * (0.6 + t * 0.8)); ctx.fill(); }
+      else if (p.kind === 'yolk') { ctx.fillStyle = p.color; circ(0, 0, p.size); ctx.fill(); }
+      else if (p.kind === 'shell') { ctx.fillStyle = '#fff7e6'; ctx.beginPath(); ctx.moveTo(-p.size, p.size * 0.6); ctx.lineTo(0, -p.size); ctx.lineTo(p.size, p.size * 0.6); ctx.closePath(); ctx.fill(); inkStroke(1.4); }
+      else if (p.kind === 'puddle') { ctx.globalAlpha = a; ctx.fillStyle = '#ffc21f'; ell(0, 0, p.size, p.size * 0.3); ctx.fill(); ctx.fillStyle = '#fff4d6'; ell(-p.size * 0.5, -1, p.size * 0.28, p.size * 0.1); ctx.fill(); }
+      else if (p.kind === 'twinkle') { ctx.fillStyle = '#ffffff'; star4(0, 0, p.size * (0.4 + Math.sin(t * Math.PI))); ctx.fillStyle = '#ffe14d'; star4(0, 0, p.size * 0.5 * Math.sin(t * Math.PI)); }
+      else if (p.kind === 'fallEgg') { ctx.restore(); egg(p.x, p.y, 17 * s, 22 * s, p.cls, p.rot, now); continue; }
+      else if (p.kind === 'sack') {
+        ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        const R = p.size;
+        cel(() => { ctx.beginPath(); ctx.moveTo(-R * 0.4, -R * 0.85); ctx.bezierCurveTo(-R * 1.3, -R * 0.3, -R * 1.2, R * 1.0, 0, R * 0.95); ctx.bezierCurveTo(R * 1.2, R * 1.0, R * 1.3, -R * 0.3, R * 0.4, -R * 0.85); ctx.closePath(); }, PAL.sack, PAL.sackSh, -R * 0.18, -R * 0.16, 3);
+        ctx.fillStyle = PAL.sackSh; ell(0, -R * 0.86, R * 0.42, R * 0.13); ctx.fill(); inkStroke(2.5);
+        outlinedText('$', 0, R * 0.25, R * 0.6, PAL.patch, R * 0.1);
+        ctx.restore(); continue;
+      }
+      ctx.restore();
+    }
+    // comic words
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.life += dt; f.y += f.vy * k;
+      const t = f.life / f.max;
+      if (t >= 1) { floats.splice(i, 1); continue; }
+      const sc = easeOutBack(clamp01(t / 0.22));
+      const half = f.size * (f.burst ? 2.4 : f.text.length * 0.3 + 0.4);
+      f.x = clamp(f.x, half + 6, W - half - 6);
+      ctx.save(); ctx.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
+      ctx.translate(f.x, f.y); ctx.rotate(f.rot || 0); ctx.scale(sc, sc);
+      if (f.burst) {
+        ctx.beginPath();
+        for (let j = 0; j < 24; j++) { const a = (j / 24) * TAU, rr = f.size * (j % 2 ? 1.05 : 1.55); const px = Math.cos(a) * rr * 1.5, py = Math.sin(a) * rr * 0.85; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.closePath(); ctx.fillStyle = '#ff5a3c'; ctx.fill(); inkStroke(4);
+      }
+      outlinedText(f.text, 0, 0, f.size, f.color, f.size * 0.24);
+      ctx.restore();
+    }
+  }
+
+  /* -------------------------- multiplier + speech ------------------------ */
+  function drawMultiplier(view, now) {
+    const ph = view.phase;
+    if (ph === 'IDLE' || ph === 'CASHOUT' || ph === 'CRACK') return;
+    const bump = view.catchAt >= 0 && now - view.catchAt < 380 ? Math.sin(Math.PI * ((now - view.catchAt) / 380)) * 0.22 : 0;
+    const sc = L.multScale * (1 + bump);
+    const txt = fmtMult(view.multiplier), col = tierColor(view.multiplier);
+    ctx.save(); ctx.translate(L.multX, L.multY); ctx.scale(sc, sc); ctx.rotate(-0.035);
+    ctx.font = '400 80px "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 15; ctx.strokeStyle = INK; ctx.fillStyle = INK;
+    ctx.strokeText(txt, 0, 7); ctx.fillText(txt, 0, 7); ctx.strokeText(txt, 0, 0);
+    const gr = ctx.createLinearGradient(0, -32, 0, 30);
+    gr.addColorStop(0, mix(col, '#ffffff', 0.6)); gr.addColorStop(0.55, col); gr.addColorStop(1, mix(col, '#7a3a00', 0.25));
+    ctx.fillStyle = gr; ctx.fillText(txt, 0, 0);
+    ctx.restore();
+  }
+
+  function drawSpeech(view, now) {
+    let text = null, age = 0;
+    if (view.phase === 'IDLE' && enterProgress(view, now) >= 1) {
+      const cyc = 4600, t = now % cyc;
+      if (t > 350 && t < 3900) { text = IDLE_LINES[Math.floor(now / cyc) % IDLE_LINES.length]; age = t - 350; }
+    } else if (view.phase === 'REVEAL' && view.reveal && view.reveal.cls === 'golden' && now - view.reveal.at < 1500) {
+      text = 'Ooh, shiny!'; age = now - view.reveal.at;
+    }
+    if (!text) return;
+    const s = L.s, fs = Math.round(15 * clamp(s, 0.9, 1.3));
+    ctx.font = `600 ${fs}px Fredoka, "Trebuchet MS", sans-serif`;
+    const bw = ctx.measureText(text).width + 24, bh = fs + 18;
+    const bs = L.bandit.s, headX = L.bandit.x + 10 * bs, headY = L.bandit.y - 160 * bs;
+    const cx = clamp(headX + 14 * s, bw / 2 + 12, W - bw / 2 - 12), cy = headY - bh / 2;
+    const k = easeOutBack(clamp01(age / 240));
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
+    rrect(-bw / 2, -bh / 2, bw, bh, 14);
+    ctx.fillStyle = '#ffffff'; ctx.fill(); inkStroke(3);
+    const tx = clamp(headX - cx, -bw / 2 + 16, bw / 2 - 16);
+    ctx.beginPath(); ctx.moveTo(tx - 7, bh / 2 - 1.5); ctx.lineTo(tx - 3, bh / 2 + 11); ctx.lineTo(tx + 7, bh / 2 - 1.5); ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 7, bh / 2); ctx.lineTo(tx - 3, bh / 2 + 11); ctx.lineTo(tx + 7, bh / 2); inkStroke(3);
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 1);
+    ctx.restore();
+  }
+
+  return { resize, start, stop, shake, setShake, forceDraw };
+}
+
+/* ===== src/ui.js ===== */
+/* =============================================================================
+ * UI  —  DOM HUD wiring. Owns everything outside the canvas: balance, bet
+ * stepper + quick bets, the one big button (BET → CASH OUT with a draining timer),
+ * auto cash-out, recent rounds, result banner, sound/speed, rules and the
+ * hidden debug panel. It calls back into a controller (main.js) and never
+ * touches game math directly.
+ * ========================================================================== */
+
+function createUI(controller) {
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    balance: $('balance'), balanceBox: $('balanceBox'),
+    betAmount: $('betAmount'), betDec: $('betDec'), betInc: $('betInc'),
+    primaryBtn: $('primaryBtn'), primaryLabel: $('primaryLabel'), primarySub: $('primarySub'), timer: $('timerBar'),
+    autoInput: $('autoCashInput'), autoToggle: $('autoToggle'),
+    settingsBtn: $('settingsBtn'), infoBtn: $('infoBtn'), quickBets: $('quickBets'),
+    settingsModal: $('settingsModal'), setClose: $('setClose'), setDone: $('setDone'), setRules: $('setRules'), setReset: $('setReset'),
+    setSound: $('setSound'), setMusic: $('setMusic'), setShake: $('setShake'), speedHint: $('speedHint'),
+    infoModal: $('infoModal'), infoClose: $('infoClose'), infoOk: $('infoOk'),
+    history: $('history'),
+    banner: $('winBanner'), bannerTitle: $('bannerTitle'), bannerSub: $('bannerSub'),
+    fairPill: $('fairPill'), setFair: $('setFair'), fairModal: $('fairModal'), fairClose: $('fairClose'), fairDone: $('fairDone'),
+    fairHash: $('fairHash'), fairCopy: $('fairCopy'), fairClient: $('fairClient'), fairRandom: $('fairRandom'),
+    fairNonce: $('fairNonce'), fairRotate: $('fairRotate'), fairHint: $('fairHint'), fairRounds: $('fairRounds'),
+    debug: $('debug'),
+    dbgForceWin: $('dbgForceWin'), dbgForceLoss: $('dbgForceLoss'), dbgRtp: $('dbgRtp'),
+    dbgReset: $('dbgReset'), dbgClose: $('dbgClose'), dbgSim: $('dbgSim'), dbgSimOut: $('dbgSimOut'),
+  };
+
+  const fmt = (n) => ECONOMY.CURRENCY + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Mouse clicks shouldn't leave focus on a button, so Space keeps meaning "bet / cash out".
+  const tap = (btn, fn) => btn.addEventListener('click', (e) => { fn(e); if (e.detail > 0) btn.blur(); });
+
+  // ------------------------------ controls ---------------------------------
+  tap(el.betDec, () => controller.onBetStep(-1));
+  tap(el.betInc, () => controller.onBetStep(+1));
+  const quick = ECONOMY.BET_STEPS.map((v, i) => [v, i]).filter(([, i]) => i % 2 === 1);   // e.g. 1 · 5 · 25 · 100
+  const quickBtns = quick.map(([v, i]) => {
+    const b = document.createElement('button');
+    b.textContent = Number.isInteger(v) ? String(v) : v.toFixed(2);
+    b.setAttribute('aria-label', 'Bet ' + ECONOMY.CURRENCY + v);
+    tap(b, () => controller.onSetBet(i));
+    el.quickBets.appendChild(b);
+    return { b, v, i };
+  });
+  tap(el.primaryBtn, () => controller.onPrimary());
+
+  // modals: rules + settings (one open at a time, focus returns to the opener)
+  let lastFocus = null;
+  const anyModal = () => document.querySelector('.modal.open');
+  function openModal(m, focusEl) {
+    const cur = anyModal(); if (cur) cur.classList.remove('open'); else lastFocus = document.activeElement;
+    m.classList.add('open');
+    const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0;
+    focusEl.focus({ preventScroll: true });
+  }
+  // Keyboard users get focus back on the opener; after a mouse/touch close, focus is
+  // released so the Space bar goes straight back to "play / cash out".
+  function closeModal(m, e) {
+    m.classList.remove('open');
+    if (anyModal()) return;
+    if (e && e.detail > 0) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    else if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  const openInfo = () => openModal(el.infoModal, el.infoOk);
+  const openSettings = () => { controller.onOpenSettings(); openModal(el.settingsModal, el.setDone); };
+  tap(el.infoBtn, openInfo);
+  tap(el.settingsBtn, openSettings);
+  el.infoClose.addEventListener('click', (e) => closeModal(el.infoModal, e));
+  el.infoOk.addEventListener('click', (e) => closeModal(el.infoModal, e));
+  el.setClose.addEventListener('click', (e) => closeModal(el.settingsModal, e));
+  el.setDone.addEventListener('click', (e) => closeModal(el.settingsModal, e));
+  el.setRules.addEventListener('click', openInfo);
+  for (const m of [el.infoModal, el.settingsModal, el.fairModal]) m.addEventListener('click', (e) => { if (e.target === m) closeModal(m, e); });
+
+  // provably fair panel
+  const FAIR_HINT = el.fairHint.textContent;
+  const setFairHint = (text, kind) => { el.fairHint.textContent = text; el.fairHint.className = 'hint' + (kind ? ' ' + kind : ''); };
+  const openFair = (key) => {
+    setFairHint(FAIR_HINT, '');
+    controller.onOpenFair(key || null);
+    openModal(el.fairModal, el.fairDone);
+    if (key) { const item = el.fairRounds.querySelector(`[data-key="${key}"]`); if (item) item.scrollIntoView({ block: 'nearest' }); }
+  };
+  tap(el.fairPill, () => openFair());
+  el.setFair.addEventListener('click', () => openFair());
+  el.fairClose.addEventListener('click', (e) => closeModal(el.fairModal, e));
+  el.fairDone.addEventListener('click', (e) => closeModal(el.fairModal, e));
+  el.fairCopy.addEventListener('click', () => copyText(el.fairHash.textContent, el.fairCopy));
+  el.fairRandom.addEventListener('click', () => { el.fairClient.value = controller.onRandomClientSeed(); setFairHint('New client seed ready. Tap Change seeds to use it.', ''); });
+  el.fairRotate.addEventListener('click', () => rotateSeeds());
+  function rotateSeeds() { const res = controller.onRotateSeeds(el.fairClient.value.trim()); setFairHint(res.message, res.ok ? 'good' : 'bad'); }
+  function copyText(text, btn) {
+    const done = () => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1200); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(el.fairHash); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  }
+  // "How results are calculated": odds and jump ranges straight from the config
+  (function fillHowTables() {
+    const pctTxt = (x) => (Math.round(x * 1000) / 10) + '%';
+    const rows = [];
+    let prev = null;
+    for (let lvl = 1; lvl <= 12; lvl++) {
+      const w = RARITY.weightsFor(lvl), sum = w.normal + w.blue + w.golden;
+      const sig = [w.normal / sum, w.blue / sum, w.golden / sum].map(pctTxt).join('|');
+      if (prev && prev.sig === sig) prev.to = lvl; else { prev = { from: lvl, to: lvl, sig }; rows.push(prev); }
+    }
+    const label = (r, last) => last ? `Egg ${r.from}+` : r.from === r.to ? `Egg ${r.from}` : `Eggs ${r.from}–${r.to}`;
+    $('howOdds').innerHTML = '<tr><th>Egg odds</th><th>Normal</th><th>Blue</th><th>Golden</th></tr>' +
+      rows.map((r, i) => `<tr><td>${label(r, i === rows.length - 1)}</td>${r.sig.split('|').map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
+    $('howJumps').innerHTML = '<tr><th>Egg type</th><th>Multiplier grows by</th></tr>' +
+      ['normal', 'blue', 'golden'].map((c) => { const [lo, hi] = EGG_CLASSES[c].growth; return `<tr><td>${c[0].toUpperCase() + c.slice(1)}</td><td>×${(1 + lo).toFixed(2)} to ×${(1 + hi).toFixed(2)}</td></tr>`; }).join('');
+  })();
+
+  // settings controls
+  el.setSound.addEventListener('click', () => controller.onToggleMute());
+  el.setMusic.addEventListener('click', () => controller.onToggleMusic());
+  el.setShake.addEventListener('click', () => controller.onToggleShake());
+  el.settingsModal.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => controller.onSetSpeed(+b.dataset.speed)));
+  el.setReset.addEventListener('click', () => controller.onResetBalance());
+
+  // Game info comes straight from the config, so it can never drift from the math.
+  const pct = +(MATH.RTP_TARGET * 100).toFixed(2) + '%';
+  document.querySelectorAll('[data-rtp]').forEach((n) => { n.textContent = pct; });
+  const money0 = (n) => ECONOMY.CURRENCY + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
+  $('factMaxWin').textContent = Math.round(MATH.MAX_MULT).toLocaleString('en-US') + '×';
+  $('factMinBet').textContent = money0(ECONOMY.BET_STEPS[0]);
+  $('factMaxBet').textContent = money0(ECONOMY.BET_STEPS[ECONOMY.BET_STEPS.length - 1]);
+
+  tap(el.autoToggle, () => {
+    const on = el.autoToggle.classList.toggle('on');
+    el.autoToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+    el.autoInput.disabled = !on;
+    controller.onAutoCashChange(on ? readAuto() : null);
+  });
+  function readAuto() {
+    let v = parseFloat(el.autoInput.value);
+    if (!Number.isFinite(v) || v < 1.01) v = 1.01;
+    el.autoInput.value = v.toFixed(2);
+    return v;
+  }
+  el.autoInput.addEventListener('change', () => { if (el.autoToggle.classList.contains('on')) controller.onAutoCashChange(readAuto()); });
+
+  // keyboard: Space = play / cash out, C = cash out, T = speed, M = mute, D = debug
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && anyModal()) { closeModal(anyModal()); return; }
+    if (e.target && e.target.matches && e.target.matches('input, button, textarea')) return;
+    if (anyModal()) return;
+    if (e.code === 'Space') { e.preventDefault(); controller.onPrimary(); }
+    else if (e.key === 'c' || e.key === 'C') controller.onCashOutKey();
+    else if (e.key === 't' || e.key === 'T') controller.onToggleTurbo();
+    else if (e.key === 'm' || e.key === 'M') controller.onToggleMute();
+    else if (e.key === 'd' || e.key === 'D') toggleDebug();
+  });
+
+  // ------------------------------ debug panel ------------------------------
+  function toggleDebug() { el.debug.classList.toggle('open'); }
+  el.dbgClose.addEventListener('click', () => el.debug.classList.remove('open'));
+  el.dbgForceWin.addEventListener('change', () => { controller.onForceWin(el.dbgForceWin.checked); if (el.dbgForceWin.checked) el.dbgForceLoss.checked = false; });
+  el.dbgForceLoss.addEventListener('change', () => { controller.onForceLoss(el.dbgForceLoss.checked); if (el.dbgForceLoss.checked) el.dbgForceWin.checked = false; });
+  el.dbgReset.addEventListener('click', () => controller.onResetBalance());
+  el.dbgSim.addEventListener('click', () => {
+    el.dbgSimOut.textContent = 'running 500,000 rounds…';
+    setTimeout(() => {
+      const r = controller.onSimulate(500000);
+      el.dbgSimOut.innerHTML =
+        `<b>${(MATH.RTP_TARGET * 100).toFixed(2)}% RTP</b> — theoretical, exact at every cash-out level` +
+        `<br>empirical ${(r.rtp * 100).toFixed(2)}% over ${r.rounds.toLocaleString()} random-strategy rounds` +
+        `<br>egg mix — N ${(r.mix.normal * 100).toFixed(0)}% · B ${(r.mix.blue * 100).toFixed(0)}% · G ${(r.mix.golden * 100).toFixed(1)}%` +
+        `<br>busts ${r.busts.toLocaleString()} · top win reached ${r.maxMult.toLocaleString()}×`;
+    }, 20);
+  });
+
+  // ------------------------------ rendering --------------------------------
+  let shownBalance = null;
+  function syncBalance(state) {
+    const up = shownBalance !== null && state.balance > shownBalance;
+    shownBalance = state.balance;
+    el.balance.textContent = fmt(state.balance);
+    if (up) { el.balanceBox.classList.remove('bump'); void el.balanceBox.offsetWidth; el.balanceBox.classList.add('bump'); }
+  }
+  function syncBet(bet) { el.betAmount.textContent = fmt(bet); }
+  function setBetEnabled(on, canDec = true, canInc = true, balance = Infinity, active = -1) {
+    el.betDec.disabled = !on || !canDec; el.betInc.disabled = !on || !canInc;
+    for (const q of quickBtns) { q.b.disabled = !on || q.v > balance; q.b.classList.toggle('on', q.i === active); }
+  }
+
+  /**
+   * The one big button.
+   *   start   → green  "BET" · $5.00
+   *   refill  → blue   "GET CREDITS" (balance is below the smallest bet)
+   *   wait    → orange, dimmed "CASH OUT" (first egg: nothing to cash yet)
+   *   cashout → orange "CASH OUT" · $9.10, with the draining timer bar
+   *   locked  → orange, dimmed: a grab is in progress
+   *   busy    → dimmed "BET" while the result plays out
+   */
+  let mode = '';
+  function setPrimary(next, opts = {}) {
+    mode = next;
+    const b = el.primaryBtn;
+    b.classList.remove('is-start', 'is-cashout', 'is-locked', 'is-wait', 'is-refill');
+    b.disabled = next === 'wait' || next === 'locked' || next === 'busy';
+    if (next === 'start' || next === 'busy') {
+      b.classList.add('is-start');
+      el.primaryLabel.textContent = 'BET';
+      el.primarySub.textContent = fmt(opts.bet || 0);
+    } else if (next === 'refill') {
+      b.classList.add('is-refill');
+      el.primaryLabel.textContent = 'GET CREDITS';
+      el.primarySub.textContent = 'Top up to ' + fmt(ECONOMY.START_BALANCE) + ' (demo)';
+    } else if (next === 'wait') {
+      b.classList.add('is-wait');
+      el.primaryLabel.textContent = 'CASH OUT';
+      el.primarySub.textContent = 'after the first egg';
+    } else {
+      b.classList.add('is-cashout');
+      if (next === 'locked') b.classList.add('is-locked');
+      el.primaryLabel.textContent = 'CASH OUT';
+      el.primarySub.textContent = fmt(opts.value || 0);
+    }
+    setTimer(next === 'cashout' ? 1 : 0);
+  }
+  function setTimer(frac) { el.timer.style.transform = `scaleX(${clamp01(frac).toFixed(3)})`; }
+  function updateCashoutValue(value) { if (mode === 'cashout' || mode === 'locked') el.primarySub.textContent = fmt(value); }
+
+  let bannerTimer = 0;
+  function showBanner(title, sub, kind, holdMs = 0) {
+    clearTimeout(bannerTimer);
+    el.banner.className = 'banner ' + (kind || '');
+    el.bannerTitle.textContent = title;
+    el.bannerSub.textContent = sub || '';
+    void el.banner.offsetWidth;
+    el.banner.classList.add('show');
+    if (holdMs) bannerTimer = setTimeout(hideBanner, holdMs);
+  }
+  function hideBanner() { clearTimeout(bannerTimer); el.banner.classList.remove('show'); }
+  function hideBannerIn(ms) { clearTimeout(bannerTimer); bannerTimer = setTimeout(hideBanner, ms); }
+
+
+  function renderHistory(history) {
+    el.history.innerHTML = '';
+    history.slice(0, 12).forEach((h, i) => {
+      const chip = document.createElement('button');
+      const win = h.type === 'cashout';
+      const tier = !win ? 'loss' : h.multiplier >= 10 ? 'high' : h.multiplier >= 2 ? 'mid' : 'low';
+      chip.className = 'hchip ' + tier + (i === 0 ? ' newest' : '');
+      chip.textContent = win ? (h.multiplier < 100 ? h.multiplier.toFixed(2) : Math.round(h.multiplier).toLocaleString('en-US')) + 'x' : 'BUST';
+      chip.title = (win ? `Cashed out at ${h.multiplier.toFixed(2)}× · won ${fmt(h.payout)}` : `Dino woke up on egg ${h.crackedAt} · lost ${fmt(h.bet)}`) + ' · tap to check it';
+      if (h.fair) { const key = h.fair.pairId + ':' + h.fair.nonce; chip.addEventListener('click', (e) => { openFair(key); if (e.detail > 0) chip.blur(); }); }
+      el.history.appendChild(chip);
+    });
+  }
+
+  const setSwitch = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); };
+  function setMuteIcon(muted) { setSwitch(el.setSound, !muted); }
+  function setMusicOn(on) { setSwitch(el.setMusic, on); }
+  function setShakeOn(on) { setSwitch(el.setShake, on); }
+  function setResetEnabled(on) { el.setReset.disabled = !on; }
+  // ---------------------------- provably fair ------------------------------
+  let fairOpenKey = null, fairModel = null;
+  const STATUS = { ok: 'Verified', wait: 'Seed hidden', na: 'Test round', bad: 'Mismatch' };
+  const CLS = { normal: 'Normal', blue: 'Blue', golden: 'Golden' };
+  function renderFair(model, openKey) {
+    fairModel = model;
+    if (openKey !== undefined) fairOpenKey = openKey;
+    el.fairHash.textContent = model.serverHash;
+    if (document.activeElement !== el.fairClient) el.fairClient.value = model.clientSeed;
+    el.fairNonce.textContent = String(model.nonce);
+    el.fairRotate.disabled = !model.canRotate;
+    if (!model.canRotate) setFairHint('Finish this round to change seeds.', '');
+    el.fairRounds.innerHTML = '';
+    if (!model.rounds.length) {
+      const p = document.createElement('p'); p.className = 'fair-empty'; p.textContent = 'Play a round, then check it here.';
+      el.fairRounds.appendChild(p); return;
+    }
+    model.rounds.forEach((r) => el.fairRounds.appendChild(roundItem(r)));
+  }
+  const isFairOpen = () => el.fairModal.classList.contains('open');
+  function roundItem(r) {
+    const open = r.key === fairOpenKey;
+    const box = document.createElement('div'); box.className = 'fround'; box.dataset.key = r.key;
+    const head = document.createElement('button'); head.className = 'fround-head'; head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const txt = document.createElement('span');
+    const res = document.createElement('span'); res.className = 'res';
+    res.textContent = r.type === 'cashout' ? `${fmtMult(r.multiplier)} · Got away` : `Busted on egg ${r.crackedAt}`;
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.textContent = `Seed pair ${r.pairId} · nonce ${r.nonce} · bet ${fmt(r.bet)}`;
+    txt.append(res, meta);
+    const st = document.createElement('span'); st.className = 'stchip ' + r.status; st.textContent = STATUS[r.status];
+    head.append(txt, st);
+    head.addEventListener('click', () => { fairOpenKey = open ? null : r.key; renderFair(fairModel); });
+    box.appendChild(head);
+    if (open) box.appendChild(roundBody(r));
+    return box;
+  }
+  function roundBody(r) {
+    const body = document.createElement('div'); body.className = 'fround-body';
+    const verdict = document.createElement('p'); verdict.className = 'verdict';
+    verdict.textContent = {
+      ok: '✓ Verified. These seeds reproduce this round exactly.',
+      wait: 'This round\'s server seed is still secret. Change seeds to reveal it, then check again.',
+      na: 'Test round: its result was forced from the debug panel, so it can\'t be checked.',
+      bad: '✗ These seeds do not reproduce this round.',
+    }[r.status];
+    if (r.status === 'ok' || r.status === 'bad') verdict.classList.add(r.status);
+    body.appendChild(verdict);
+    const dl = document.createElement('dl'); dl.className = 'kv';
+    const add = (k, v) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.className = 'mono'; dd.textContent = v; dl.append(dt, dd); };
+    add('Server seed', r.serverSeed || 'hidden until you change seeds');
+    add('Seed hash', r.serverHash + (r.serverSeed ? (r.hashOk ? '  ✓ matches' : '  ✗ does not match') : ''));
+    add('Client seed', r.clientSeed);
+    add('Nonce', String(r.nonce));
+    body.appendChild(dl);
+    if (r.status === 'wait' && fairModel.canRotate) {
+      const b = document.createElement('button'); b.className = 'btn2'; b.textContent = 'Reveal it now';
+      b.addEventListener('click', rotateSeeds); body.appendChild(b);
+    }
+    if (r.eggs) {
+      const t = document.createElement('table'); t.className = 'egg-table';
+      t.innerHTML = '<tr><th>Egg</th><th>Type</th><th>Offer</th><th>Chance</th><th>Result</th></tr>';
+      r.eggs.forEach((e) => {
+        const tr = document.createElement('tr'); if (!e.taken) tr.className = 'miss';
+        const result = e.taken ? (e.caught ? 'Caught' : 'Dino woke up') : (e.caught ? 'Not taken (safe)' : 'Not taken (would bust)');
+        const cells = [String(e.level), null, fmtMult(e.toMult), (Math.round(e.pSurvive * 1000) / 10) + '%', result];
+        cells.forEach((c, i) => {
+          const td = document.createElement('td');
+          if (i === 1) { const dot = document.createElement('span'); dot.className = 'edot ' + e.cls; td.append(dot, CLS[e.cls]); }
+          else { td.textContent = c; if (i === 2 || i === 3) td.className = 'num'; }
+          tr.appendChild(td);
+        });
+        t.appendChild(tr);
+      });
+      body.appendChild(t);
+    }
+    return body;
+  }
+
+  function setTurboLevel(lvl, decisionMs) {
+    el.settingsModal.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.speed === lvl ? 'true' : 'false'));
+    el.speedHint.textContent = (decisionMs / 1000).toFixed(1) + 's to decide between grabs';
+  }
+  function setDebugInfo({ pair, nonce, rtp, rounds }) {
+    if (!el.debug.classList.contains('open')) return;
+    el.dbgRtp.textContent = `pair ${pair} · next nonce ${nonce}   ·   rounds: ${rounds}   ·   live RTP: ${(rtp * 100).toFixed(2)}%`;
+  }
+
+  return {
+    fmt, syncBalance, syncBet, setBetEnabled, setPrimary, setTimer, updateCashoutValue,
+    showBanner, hideBanner, hideBannerIn, renderHistory, setMuteIcon, setMusicOn, setShakeOn, setResetEnabled, setTurboLevel, setDebugInfo, toggleDebug,
+    renderFair, isFairOpen,
+  };
+}
+
+
+/* ===== src/main.js ===== */
+/* =============================================================================
+ * MAIN  —  the director. Wires config + RNG + game logic + renderer + audio +
+ * UI together and sequences every round around the reveal-before-risk loop:
+ *
+ *   IDLE → (BET) → REVEAL egg 1 → beat → grab → resolve
+ *        → catch → REVEAL next egg  ← the decision window lives HERE
+ *                    → (CASH OUT)  → getaway sprint
+ *                    → (timer out) → grab → resolve → ...
+ *        → bubble pops → ROAR → bandit blasted off → IDLE (he sneaks back in)
+ *
+ * The RNG for each egg is decided in gameState.revealNextEgg — the instant the
+ * egg is REVEALED, before any animation. Win and loss grabs look identical
+ * until the halfway beat, where the animation plays back the fixed result.
+ * The renderer reads `view` (timestamps + snapshot) and never mutates the game.
+ * ========================================================================== */
+
+// Provably fair: every random number the engine draws comes from the seed pair.
+const fair = createFairness();
+let game = createGame({ model: MODEL, rng: fair.rng, economy: ECONOMY });
+let roundTicket = null, roundReveals = 0, roundDebug = false;   // what a round needs to be re-checked later
+let betIndex = ECONOMY.DEFAULT_BET_INDEX;
+
+const canvas = document.getElementById('scene');
+const renderer = createRenderer(canvas);
+const audio = createAudio();
+
+// The visual snapshot the renderer reads every frame.
+const view = {
+  phase: 'IDLE', level: 0, multiplier: MATH.BASE_MULT, dangerFrac: 0, stack: [], speed: 0.5,
+  reveal: null,        // { cls, risk, at }          the egg on offer
+  grab: null,          // { cls, caught, at, windup, dur }
+  popAt: -1,           // snot bubble popped (failed grab)
+  catchAt: -1, catchDur: TIMINGS.catchPopMs,
+  cashAt: -1, cashDur: TIMINGS.cashoutAnimMs,
+  bustAt: -1, bustDur: TIMINGS.failAnimMs, bustEgg: 'normal',
+  enter: null,         // { at, dur, p0 } bandit tiptoeing back in after a round
+  bandaged: false,     // wears a plaster after getting busted, until his next clean getaway
+};
+
+let decisionUntil = 0, decisionDur = 1, inDecision = false;
+let shakeOn = true;
+
+// Speed: relaxed (1×) → fast (the default) → turbo. Grab animations keep a
+// small floor so the comedy still reads in turbo.
+const TURBO_LEVELS = [1, 0.5, 0.28];
+let turboLevel = 1;
+let speedMul = TURBO_LEVELS[turboLevel];
+const scaled = (ms, floor = 0) => Math.max(ms * speedMul, floor);
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+
+function setTurbo(lvl) {
+  turboLevel = ((lvl % 3) + 3) % 3;
+  speedMul = TURBO_LEVELS[turboLevel];
+  view.speed = speedMul;
+  ui.setTurboLevel(turboLevel, TIMINGS.decisionWindowMs * speedMul);
+  store.set('eb_turbo', String(turboLevel));
+}
+
+// ------------------------------- controller --------------------------------
+const ui = createUI({
+  onPrimary() {
+    // While HOLDING eggs (and no grab is in flight), the primary button is CASH OUT.
+    if (game.state.phase === PHASES.REVEAL && game.state.level > 0) return cashOut();
+    if (view.phase === 'IDLE') return startRound();
+  },
+  onCashOutKey() { if (game.state.phase === PHASES.REVEAL && game.state.level > 0) cashOut(); },
+  onBetStep(dir) {
+    if (view.phase !== 'IDLE') return;
+    audio.resume();
+    const next = clamp(betIndex + dir, 0, ECONOMY.BET_STEPS.length - 1);
+    if (ECONOMY.BET_STEPS[next] > game.state.balance && dir > 0) return;
+    betIndex = next;
+    audio.play('click');
+    refreshStatic();
+  },
+  onSetBet(i) {
+    if (view.phase !== 'IDLE' || ECONOMY.BET_STEPS[i] > game.state.balance) return;
+    audio.resume(); betIndex = i; audio.play('click'); refreshStatic();
+  },
+  onAutoCashChange(v) { game.setAutoCashOut(v); },
+  onToggleMute() { audio.resume(); const m = !audio.isMuted(); audio.setMuted(m); ui.setMuteIcon(m); store.set('eb_muted', m ? '1' : '0'); if (!m) audio.play('click'); },
+  onToggleTurbo() { audio.resume(); setTurbo(turboLevel + 1); audio.play('click'); },
+  onSetSpeed(lvl) { audio.resume(); setTurbo(lvl); audio.play('click'); },
+  onToggleMusic() {
+    audio.resume();
+    const on = !audio.isMusic();
+    audio.setMusic(on); ui.setMusicOn(on); store.set('eb_music', on ? '1' : '0');
+    if (on && view.phase !== 'IDLE' && view.phase !== 'CASHOUT' && view.phase !== 'CRACK') { audio.startEngine(); audio.setTension(view.dangerFrac); }
+  },
+  onToggleShake() { shakeOn = !shakeOn; renderer.setShake(shakeOn); ui.setShakeOn(shakeOn); store.set('eb_shake', shakeOn ? '1' : '0'); },
+  onOpenSettings() { ui.setResetEnabled(view.phase === 'IDLE'); },
+  onResetBalance() {
+    if (view.phase !== 'IDLE') return;
+    game.resetBalance(); betIndex = ECONOMY.DEFAULT_BET_INDEX; refreshStatic();
+    ui.showBanner('Balance reset', 'Back to ' + ui.fmt(ECONOMY.START_BALANCE), 'info', 1600);
+  },
+  onOpenFair(key) { ui.renderFair(fairModel(), key); },
+  onRandomClientSeed() { return fair.randomClientSeed(); },
+  onRotateSeeds(seed) {
+    if (view.phase !== 'IDLE') return { ok: false, message: 'Finish this round to change seeds.' };
+    if (!CLIENT_SEED_RE.test(seed)) return { ok: false, message: 'Client seed: use 1–32 letters, numbers, - or _.' };
+    const retired = fair.current().pairId;
+    fair.rotate(seed);
+    ui.renderFair(fairModel());
+    updateDebug(true);
+    return { ok: true, message: `Server seed for pair ${retired} revealed. Its rounds can now be checked.` };
+  },
+  onForceWin(on) { game.state.debug.forceWin = on; if (on) game.state.debug.forceLoss = false; },
+  onForceLoss(on) { game.state.debug.forceLoss = on; if (on) game.state.debug.forceWin = false; },
+  onSimulate(rounds) { return simulateRTP(rounds, null); },
+});
+
+const currentBet = () => ECONOMY.BET_STEPS[betIndex];
+
+// -------------------------------- round flow --------------------------------
+function startRound() {
+  audio.resume();
+  if (game.state.balance < ECONOMY.BET_STEPS[0]) return refill();
+  const bet = currentBet();
+  if (!game.startRound(bet)) {
+    ui.showBanner('Not enough credits', 'Lower your bet to play', 'info', 1800);
+    return;
+  }
+  roundTicket = fair.beginRound(); roundReveals = 0; roundDebug = false;
+  const now = performance.now();
+  // If he's still tiptoeing back in, hurry him to the nest.
+  if (view.enter) {
+    const p = clamp01(view.enter.p0 + (1 - view.enter.p0) * ((now - view.enter.at) / view.enter.dur));
+    view.enter = p < 1 ? { at: now, dur: 160, p0: p } : null;
+  }
+  Object.assign(view, {
+    phase: 'REVEAL', level: 0, multiplier: MATH.BASE_MULT, dangerFrac: 0, stack: [],
+    reveal: null, grab: null, popAt: -1, catchAt: -1, cashAt: -1, bustAt: -1,
+  });
+  ui.hideBanner();
+  refreshStatic();
+  ui.setBetEnabled(false);
+  audio.play('sneak'); audio.startEngine();
+  reveal(); // reveal egg 1
+}
+
+function refill() {
+  game.state.balance = ECONOMY.START_BALANCE;
+  betIndex = ECONOMY.DEFAULT_BET_INDEX;
+  audio.play('cashout');
+  ui.showBanner('Credits topped up!', 'Demo credits only', 'info', 1600);
+  refreshStatic();
+  ui.setPrimary('start', { bet: currentBet() });
+}
+
+// Reveal the next egg (the RNG fires inside game.revealNextEgg).
+function reveal() {
+  const r = game.revealNextEgg();
+  if (!r) {
+    if (game.state.level > 0 && game.state.phase === PHASES.REVEAL) { const res = game.cashOut(true); if (res) onCashPresentation(true, res); }
+    return;
+  }
+  roundReveals++;
+  if (game.state.debug.forceWin || game.state.debug.forceLoss) roundDebug = true;   // forced rounds can't be verified
+  const now = performance.now();
+  view.phase = 'REVEAL';
+  view.reveal = { cls: r.cls, risk: 1 - r.pSurvive, at: now };
+
+  // Danger of THIS decision = the revealed egg's real risk, blended with how
+  // high the stakes already are. Drives the bandit's nerves and the music.
+  const stepRisk = clamp((1 - r.pSurvive) * 1.5, 0, 1);
+  view.dangerFrac = clamp(Math.max(stepRisk, dangerFromMult(view.multiplier) * 0.85), 0, 1);
+  audio.play(r.cls === 'golden' ? 'revealGold' : r.cls === 'blue' ? 'revealBlue' : 'reveal');
+  if (r.cls === 'golden') renderer.shake(4, 240);
+
+  if (game.state.level >= 1) {
+    // real decision window — CASH OUT is live, the timer bar drains
+    inDecision = true;
+    decisionDur = TIMINGS.decisionWindowMs * speedMul;
+    decisionUntil = now + decisionDur;
+    ui.setPrimary('cashout', { value: game.potentialReturn() });
+  } else {
+    // egg 1: nothing to cash yet — a short anticipation beat, then grab.
+    inDecision = false;
+    ui.setPrimary('wait');
+    setTimeout(attempt, TIMINGS.firstEggBeatMs * speedMul);
+  }
+}
+
+// The bandit reaches for the revealed egg (outcome already fixed).
+function attempt() {
+  const o = game.launchRevealed();
+  if (!o) return;
+  inDecision = false;
+  const now = performance.now();
+  view.phase = 'LAUNCHING';
+  const windup = scaled(TIMINGS.eggWindupMs, 130);
+  const dur = scaled(TIMINGS.eggFlightMs + (o.cls === 'golden' ? TIMINGS.goldenFlightBonusMs : 0), 360);
+  view.grab = { cls: o.cls, caught: o.success, at: now, windup, dur };
+  if (game.state.level >= 1) ui.setPrimary('locked', { value: game.potentialReturn() });
+  audio.play('grab');
+  setTimeout(() => {
+    // Identical for win and loss until the halfway beat, then the result plays back.
+    setTimeout(() => {
+      if (o.success) { audio.play('launch'); audio.play('fall'); }
+      else { view.popAt = performance.now(); audio.play('pop'); renderer.shake(5, 180); }
+    }, dur * 0.5);
+    setTimeout(() => resolve(o), dur);
+  }, windup);
+}
+
+function resolve(o) {
+  view.grab = null;
+  view.reveal = null;
+  const res = game.resolveEgg();
+  if (!res) return;
+  if (res.type === 'crack' || game.state.phase === PHASES.CRACKED) return onCrack(o);
+  onCatch(o);
+  if (game.state.phase === PHASES.CASHED_OUT) return onCashPresentation(true); // max win
+}
+
+function onCatch(o) {
+  const lvl = game.state.level;
+  view.level = lvl;
+  view.multiplier = game.state.multiplier;
+  view.stack = [...game.state.stack];
+  view.dangerFrac = dangerFromMult(view.multiplier);
+  view.catchAt = performance.now();
+  view.catchDur = scaled(TIMINGS.catchPopMs, 220);
+
+  audio.setTension(view.dangerFrac);
+  audio.play('catch'); audio.play('multiplierUp');
+  renderer.shake(o.cls === 'golden' ? 9 : o.cls === 'blue' ? 5 : 3, 220);
+  if (o.cls === 'golden') audio.play('wobble');
+
+  if (game.state.phase === PHASES.CASHED_OUT) return; // max-win handled by caller
+  ui.setPrimary('cashout', { value: game.potentialReturn() });   // bank it right away if you like
+  // straight into revealing the next egg after the catch hop settles
+  setTimeout(reveal, view.catchDur);
+}
+
+function cashOut() {
+  if (game.state.phase !== PHASES.REVEAL || game.state.level < 1) return;
+  inDecision = false;
+  const res = game.cashOut();
+  if (res) onCashPresentation(false, res);
+}
+
+// Attach the round's seed ticket to its history entry so it can be re-checked.
+function stampRound() {
+  const h = game.state.history[0];
+  if (h && roundTicket && !h.fair) h.fair = { ...roundTicket, reveals: roundReveals, debug: roundDebug };
+  roundTicket = null;
+}
+
+function onCashPresentation(forced, res) {
+  res = res || game.state.lastResult;
+  stampRound();
+  const now = performance.now();
+  inDecision = false;
+  view.phase = 'CASHOUT';
+  view.reveal = null; view.grab = null;
+  view.cashAt = now;
+  view.cashDur = Math.max(TIMINGS.cashoutAnimMs * speedMul, 1100);
+  view.bandaged = false;   // a clean getaway heals all wounds
+  ui.setPrimary('busy', { bet: currentBet() });
+  audio.play('cashout'); audio.play('escape'); audio.stopEngine();
+
+  const m = res.multiplier;
+  const title = forced ? 'MAX WIN!' : m >= 10 ? 'LEGENDARY HEIST!' : m >= 3 ? 'CLEAN GETAWAY!' : 'GOT AWAY!';
+  ui.showBanner(title, '+' + ui.fmt(res.payout), 'win');
+  refreshStatic();
+  setTimeout(endRound, view.cashDur);
+}
+
+function onCrack(o) {
+  const now = performance.now();
+  const res = game.state.lastResult;
+  stampRound();
+  inDecision = false;
+  view.phase = 'CRACK';
+  view.reveal = null; view.grab = null;
+  if (view.popAt < 0) view.popAt = now;
+  view.bustAt = now;
+  view.bustDur = Math.max(TIMINGS.failAnimMs * speedMul, 1500);
+  view.bustEgg = o ? o.cls : 'normal';
+  ui.setPrimary('busy', { bet: currentBet() });
+  audio.setTension(0); audio.stopEngine();
+  audio.play('roar');
+  setTimeout(() => audio.play('crack'), 420);   // …and the sad trombone
+  renderer.shake(14, 460);
+  const lost = res ? res.bet : currentBet();
+  setTimeout(() => { if (view.phase === 'CRACK') ui.showBanner('BUSTED!', '−' + ui.fmt(lost), 'loss'); }, Math.min(650, view.bustDur * 0.4));
+  refreshStatic();
+  setTimeout(endRound, view.bustDur);
+}
+
+function endRound() {
+  const busted = view.phase === 'CRACK';
+  game.returnToIdle();
+  inDecision = false;
+  Object.assign(view, {
+    phase: 'IDLE', level: 0, multiplier: MATH.BASE_MULT, dangerFrac: 0, stack: [],
+    reveal: null, grab: null, popAt: -1, catchAt: -1, cashAt: -1, bustAt: -1,
+  });
+  if (busted) view.bandaged = true;
+  view.enter = { at: performance.now(), dur: 900, p0: 0 };   // he tiptoes back in
+  audio.setTension(0); audio.stopEngine();
+  ui.hideBannerIn(900);   // let the result linger while he sneaks back in
+  refreshStatic();
+  if (ui.isFairOpen()) ui.renderFair(fairModel());
+  renderer.forceDraw();
+}
+
+// ------------------------------- director tick ------------------------------
+function tick(now) {
+  // decision window: timer bar, auto-cash, auto-grab
+  if (inDecision && game.state.phase === PHASES.REVEAL && game.state.level >= 1) {
+    const remain = decisionUntil - now;
+    ui.setTimer(remain / decisionDur);
+    if (game.shouldAutoCashOut()) { cashOut(); }
+    else if (remain <= 0) { inDecision = false; attempt(); }
+  }
+  if (view.enter && now - view.enter.at > view.enter.dur) view.enter = null;
+  updateDebug();
+  requestAnimationFrame(tick);
+}
+
+// -------------------------------- helpers -----------------------------------
+function refreshStatic() {
+  // never leave the bet above what the player can afford
+  while (betIndex > 0 && ECONOMY.BET_STEPS[betIndex] > game.state.balance && view.phase === 'IDLE') betIndex--;
+  ui.syncBalance(game.state);
+  ui.syncBet(currentBet());
+  ui.renderHistory(game.state.history);
+  if (view.phase === 'IDLE') {
+    const broke = game.state.balance < ECONOMY.BET_STEPS[0];
+    ui.setPrimary(broke ? 'refill' : 'start', { bet: currentBet() });
+    ui.setBetEnabled(!broke, betIndex > 0, betIndex < ECONOMY.BET_STEPS.length - 1 && ECONOMY.BET_STEPS[betIndex + 1] <= game.state.balance, game.state.balance, betIndex);
+  }
+}
+
+// ------------------------------ provably fair --------------------------------
+function fairModel() {
+  const cur = fair.current();
+  return {
+    serverHash: cur.serverHash, clientSeed: cur.clientSeed, nonce: cur.nonce,
+    canRotate: view.phase === 'IDLE',
+    rounds: game.state.history.filter((h) => h.fair).map(verifyRecord),
+  };
+}
+
+// Re-run a finished round from its seeds and compare with what actually happened.
+function verifyRecord(h) {
+  const f = h.fair;
+  const r = {
+    key: f.pairId + ':' + f.nonce, pairId: f.pairId, nonce: f.nonce, clientSeed: f.clientSeed, serverHash: f.serverHash,
+    type: h.type, multiplier: h.multiplier, crackedAt: h.crackedAt, level: h.level, bet: h.bet, payout: h.payout,
+    serverSeed: null, hashOk: false, eggs: null, status: 'wait',
+  };
+  const seed = fair.revealedSeed(f.pairId);
+  r.serverSeed = seed;
+  if (f.debug) { r.status = 'na'; return r; }
+  if (!seed) return r;   // still the active pair: the seed stays secret
+  r.hashOk = fair.hashOf(seed) === f.serverHash;
+  const eggs = replayRound(seed, f.clientSeed, f.nonce, f.reveals);
+  let same;
+  if (h.type === 'crack') {
+    same = eggs.length === h.crackedAt && !eggs[h.crackedAt - 1].caught && eggs.slice(0, -1).every((e) => e.caught);
+  } else {
+    const bank = eggs.slice(0, h.level);
+    same = bank.length === h.level && bank.every((e) => e.caught) && bank[bank.length - 1].toMult === h.multiplier;
+  }
+  r.eggs = eggs.map((e) => ({ ...e, taken: h.type === 'crack' || e.level <= h.level }));
+  r.status = r.hashOk && same ? 'ok' : 'bad';
+  return r;
+}
+
+let dbgAccum = 0;
+function updateDebug(force) {
+  if (!force && ++dbgAccum % 15 !== 0) return;
+  const s = game.state.stats, cur = fair.current();
+  const rtp = s.wagered > 0 ? s.returned / s.wagered : 0;
+  ui.setDebugInfo({ pair: cur.pairId, nonce: cur.nonce, rtp, rounds: s.rounds });
+}
+
+// --------------------------------- boot -------------------------------------
+function boot() {
+  renderer.resize();
+  // Re-fit the canvas whenever the viewport changes — window resize, device
+  // rotation, or the mobile browser's URL bar showing/hiding. rAF-debounced.
+  let rz = 0;
+  const refit = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => renderer.resize()); };
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', () => { refit(); setTimeout(refit, 250); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);   // HUD heights settle once fonts load
+  // Stop iOS pinch-zoom gestures (viewport meta already disables scaling).
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) =>
+    document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+
+  renderer.start(() => view);
+  const muted = store.get('eb_muted', '0') === '1';
+  audio.setMuted(muted); ui.setMuteIcon(muted);
+  const musicOn = store.get('eb_music', '1') === '1';
+  audio.setMusic(musicOn); ui.setMusicOn(musicOn);
+  shakeOn = store.get('eb_shake', '1') === '1';
+  renderer.setShake(shakeOn); ui.setShakeOn(shakeOn);
+  const savedSpeed = parseInt(store.get('eb_turbo', '1'), 10);
+  setTurbo(Number.isFinite(savedSpeed) ? savedSpeed : 1);
+  refreshStatic();
+  requestAnimationFrame(tick);
+
+  window.EGG = { game: () => game.state, model: MODEL, view, classes: EGG_CLASSES, sim: simulateRTP, fair: () => fair.current() };
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
