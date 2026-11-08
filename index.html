@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Egg Bandit</title>
+<meta name="theme-color" content="#1b1c1d" />
+<link rel="stylesheet" href="/src/client/styles.css" />
+</head>
+<body>
+
+  <div class="game-shell">
+    <!-- HEADER: logo · how to play · balance · menu, then recent results -->
+    <header class="hud-top" id="hudTop">
+      <div class="bar">
+        <div class="logo"><span class="logo-egg" aria-hidden="true"></span><span class="logo-text"><span class="l1">EGG</span> BANDIT</span></div>
+        <div class="spacer"></div>
+        <button class="howbtn" id="infoBtn" aria-label="How to play"><span class="q">?</span><span class="howtxt">How to play?</span></button>
+        <div class="balance" id="balanceBox"><span class="k">Balance</span><span class="v" id="balance">$1,000.00</span></div>
+        <button class="iconbtn" id="settingsBtn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="subbar">
+        <div class="history" id="history" aria-label="Recent rounds"></div>
+        <span class="rtp-tag">RTP <span data-rtp>97%</span></span>
+        <button class="fair-pill" id="fairPill" title="Provably fair: check any round"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fp-long">Provably fair</span><span class="fp-short">Fair</span></button>
+      </div>
+    </header>
+
+    <!-- GAME WINDOW: the whole cartoon world is drawn on this canvas -->
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="A caveman bandit sneaks eggs out from under a sleeping dinosaur"></canvas>
+      <div class="banner" id="winBanner" role="status" aria-live="polite"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
+    </main>
+
+    <!-- BET PANEL: amount · quick bets · BET / CASH OUT · auto cash-out -->
+    <footer class="hud-bottom" id="hudBottom">
+      <div class="betpanel">
+        <div class="betctl">
+          <div class="amount">
+            <button class="step" id="betDec" aria-label="Lower bet">−</button>
+            <span class="v" id="betAmount">$5.00</span>
+            <button class="step" id="betInc" aria-label="Raise bet">+</button>
+          </div>
+          <div class="quick" id="quickBets" aria-label="Quick bets"></div>
+        </div>
+
+        <button class="primary is-start" id="primaryBtn">
+          <span class="pl" id="primaryLabel">BET</span>
+          <span class="ps" id="primarySub">$5.00</span>
+          <span class="timer" id="timerBar" aria-hidden="true"></span>
+        </button>
+
+        <div class="auto">
+          <button class="toggle" id="autoToggle" role="switch" aria-checked="false" aria-label="Auto cash out"></button>
+          <label for="autoCashInput">Auto cash out</label>
+          <div class="field"><input type="number" id="autoCashInput" value="2.00" min="1.01" step="0.1" inputmode="decimal" disabled /></div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- HOW TO PLAY -->
+    <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="modal-card">
+        <button class="iconbtn close" id="infoClose" aria-label="Close">✕</button>
+        <h2 id="infoTitle">How to play</h2>
+        <ul class="rules">
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><ellipse cx="21" cy="23" rx="13" ry="16" fill="#f6ecda" stroke="#221710" stroke-width="2"/><rect x="5" y="16" width="32" height="8" rx="4" fill="#221710"/><circle cx="16" cy="20" r="2.2" fill="#fff"/><circle cx="26" cy="20" r="2.2" fill="#fff"/></svg>
+            <span>Tap <b>Bet</b>. The bandit swipes eggs from the sleeping dino, one at a time.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#f2c23a" stroke="#221710" stroke-width="2"/><circle cx="21" cy="21" r="11" fill="none" stroke="#c98a12" stroke-width="2.5"/><path d="M24.5 16.5c-.8-1-2-1.5-3.5-1.5-2 0-3.4 1-3.4 2.6 0 3.6 7 1.8 7 5.4 0 1.7-1.5 2.8-3.6 2.8-1.6 0-2.9-.6-3.7-1.7M21 13v2m0 11v2.5" fill="none" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Every egg grows your multiplier. Tap <b>Cash out</b> to keep your winnings.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#d6f0ff" stroke="#221710" stroke-width="2"/><path d="M13 16a9 9 0 0 1 7-5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M27 29l4 4M31 27l3 1M29 31l1 3" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>A bigger snot bubble means a riskier grab. If it <b>pops</b>, the dino wakes up and you lose the bet.</span>
+          </li>
+        </ul>
+        <div class="tiers" aria-label="Egg types">
+          <div class="tier normal"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f6ecda" stroke="#221710" stroke-width="1.8"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff" transform="rotate(-25 10.5 13)"/></svg><b>Normal</b><span>Small boost<br />Safest grab</span></div>
+          <div class="tier blue"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#4a86e0" stroke="#221710" stroke-width="1.8"/><circle cx="19" cy="24" r="2" fill="#d8e8ff"/><circle cx="12" cy="28" r="1.6" fill="#d8e8ff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#bcd7ff" transform="rotate(-25 10.5 13)"/></svg><b>Blue</b><span>Bigger boost<br />Riskier grab</span></div>
+          <div class="tier golden"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f2c23a" stroke="#221710" stroke-width="1.8"/><path d="M21 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff4b0" transform="rotate(-25 10.5 13)"/></svg><b>Golden</b><span>Huge boost<br />Riskiest grab</span></div>
+        </div>
+        <button class="gotit" id="infoOk">Got it</button>
+        <p class="fine">Demo credits only · <span data-rtp>97%</span> RTP · Provably fair · Space bar plays and cashes out</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS + GAME INFO -->
+    <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="modal-card settings-card">
+        <button class="iconbtn close" id="setClose" aria-label="Close">✕</button>
+        <h2 id="setTitle">Settings</h2>
+        <div class="set-cols">
+        <div class="set-list">
+          <div class="set-row"><span>Sound<small>All game sounds</small></span><button class="toggle on" id="setSound" role="switch" aria-checked="true" aria-label="Sound"></button></div>
+          <div class="set-row"><span>Music<small>The sneaky background tune</small></span><button class="toggle on" id="setMusic" role="switch" aria-checked="true" aria-label="Music"></button></div>
+          <div class="set-row"><span>Screen shake<small>Wobble on big moments</small></span><button class="toggle on" id="setShake" role="switch" aria-checked="true" aria-label="Screen shake"></button></div>
+          <div class="set-row"><span>Game speed<small id="speedHint">0.8s to decide between grabs</small></span>
+            <div class="seg" role="group" aria-label="Game speed"><button data-speed="0" aria-pressed="false">Relaxed</button><button data-speed="1" aria-pressed="true">Fast</button><button data-speed="2" aria-pressed="false">Turbo</button></div>
+          </div>
+        </div>
+        <section>
+        <h3>Game info</h3>
+        <div class="facts">
+          <div class="fact"><b id="factMaxWin">10,000×</b><span>Max win</span></div>
+          <div class="fact"><b id="factMinBet">$0.50</b><span>Min bet</span></div>
+          <div class="fact"><b id="factMaxBet">$100</b><span>Max bet</span></div>
+        </div>
+        <button class="fair-row" id="setFair"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Provably fair</b><small>Check the seeds behind any round</small></span><span class="chev" aria-hidden="true">›</span></button>
+        </section>
+        </div>
+        <div class="modal-actions">
+          <button class="btn2" id="setRules">How to play</button>
+          <button class="btn2" id="setReset">Reset balance</button>
+        </div>
+        <button class="gotit" id="setDone">Done</button>
+        <p class="fine">Demo credits only. No real money is involved.</p>
+      </div>
+    </div>
+
+    <!-- PROVABLY FAIR: seeds + round checker -->
+    <div class="modal" id="fairModal" role="dialog" aria-modal="true" aria-labelledby="fairTitle">
+      <div class="modal-card fair-card">
+        <button class="iconbtn close" id="fairClose" aria-label="Close">✕</button>
+        <h2 id="fairTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Provably fair</h2>
+        <div class="fair-cols">
+          <section>
+            <p class="lead">Every egg is decided by seeds you can check. Once you bet, the result is locked in.</p>
+            <ol class="fair-steps">
+              <li><span><b>Locked in.</b> Before you bet, the game picks a secret server seed and shows you its SHA-256 hash.</span></li>
+              <li><span><b>Mixed with yours.</b> Your client seed and the round number (nonce) go into every result.</span></li>
+              <li><span><b>Revealed.</b> Change seeds to reveal the old server seed, then check any past round.</span></li>
+            </ol>
+            <div class="seed-box">
+              <div><span class="lbl">Server seed hash (active)</span>
+                <div class="hash-row"><span class="mono boxed" id="fairHash"></span><button class="mini" id="fairCopy">Copy</button></div></div>
+              <div><label class="lbl" for="fairClient">Client seed</label>
+                <div class="hash-row"><input class="seed-input mono" id="fairClient" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" /><button class="mini" id="fairRandom">Random</button></div></div>
+              <div><span class="lbl">Next round's nonce</span><span class="mono" id="fairNonce">0</span></div>
+              <button class="btn2" id="fairRotate">Change seeds</button>
+              <p class="hint" id="fairHint">Reveals the active server seed and starts a new pair with the client seed above.</p>
+            </div>
+          </section>
+          <section>
+            <h3>Check a round</h3>
+            <div class="fair-rounds" id="fairRounds"></div>
+            <details class="how">
+              <summary>How results are calculated</summary>
+              <p>Each round uses a stream of numbers from</p>
+              <p class="mono boxed">HMAC_SHA256(server_seed, client_seed + ":" + nonce + ":" + cursor)</p>
+              <p>with cursor 0, 1, 2… Every 32-byte result gives 8 numbers between 0 and 1, from 4 bytes each: b0/256 + b1/256² + b2/256³ + b3/256⁴. Each egg uses 3 of them, in order:</p>
+              <ol>
+                <li><b>Egg type</b>, using the odds for that egg's position.</li>
+                <li><b>Jump</b>: the multiplier grows by a factor inside that type's range.</li>
+                <li><b>Catch roll</b>: the grab works if it is below the catch chance. Egg 1: <span data-rtp>97%</span> ÷ new multiplier. Later eggs: old multiplier ÷ new multiplier.</li>
+              </ol>
+              <table class="how-table" id="howOdds"></table>
+              <table class="how-table" id="howJumps"></table>
+              <p>The server seed hash is SHA-256 of the server seed text.</p>
+            </details>
+          </section>
+        </div>
+        <button class="gotit" id="fairDone">Done</button>
+      </div>
+    </div>
+
+    <!-- DEBUG (press D) -->
+    <div class="debug" id="debug">
+      <h3>Debug / QA</h3>
+      <label><input type="checkbox" id="dbgForceWin" /> Force every grab to succeed</label>
+      <label><input type="checkbox" id="dbgForceLoss" /> Force next grab to fail</label>
+      <div class="row" style="margin-top:8px;gap:10px">
+        <button id="dbgReset">Reset balance</button>
+        <button id="dbgClose">Close</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="dbgSim">▶ Run 500k-round RTP simulation</button>
+      </div>
+      <div class="mono" id="dbgSimOut" style="margin-top:6px;min-height:16px"></div>
+      <div class="mono" id="dbgRtp">pair 1 · nonce 0 · rounds: 0 · live RTP: 0.00%</div>
+    </div>
+
+  </div>
+
+<script type="module" src="/src/client/main.ts"></script>
+</body>
+</html>

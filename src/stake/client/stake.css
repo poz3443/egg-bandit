@@ -1,0 +1,29 @@
+#betSelect { appearance: none; background: transparent; border: 0; color: inherit; font: inherit; text-align: center; width: 100%; min-width: 0; cursor: pointer; }
+#betSelect option { background: #262729; color: #fff; }
+.stake-result { flex-direction: column; justify-content: center; gap: 3px; }
+.target-control { display: flex; align-items: center; gap: 8px; width: 100%; }
+.target-control label { color: #ddd; font-size: 12px; white-space: nowrap; }
+#targetSelect { min-width: 85px; flex: 1; padding: 5px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+#targetSelect:disabled { opacity: 0.6; cursor: default; }
+#targetHint { color: #87d66d; font-size: 10px; text-align: center; }
+.last-prize { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.primary .ps { font-size: 15px; }
+.stake-result .result-label { font-size: 12px; color: #aaa; }
+#resultAmount { color: #fff; font-size: 17px; overflow-wrap: anywhere; }
+#sessionStatus { color: #aaa; font-size: 10px; text-align: center; }
+#sessionMetrics { font-variant-numeric: tabular-nums; font-size: 10px; color: #ccc; text-align: right; padding: 2px 0 4px; }
+#prizeTable { width: 100%; }
+.replay-mode .betctl, .replay-mode #balanceBox, .replay-mode .target-control { display: none; }
+.replay-mode .betpanel { grid-template-columns: minmax(140px, 1fr) minmax(120px, 1fr); grid-template-areas: "btn aut"; }
+.replay-mode .stake-result { border-top: 0; padding-top: 0; }
+[hidden] { display: none !important; }
+@media (max-width: 540px) { .stake-result { flex-direction: row; flex-wrap: wrap; gap: 5px 12px; } #targetHint { width: 100%; } }
+@media (max-height: 470px) and (orientation: landscape) {
+  .betpanel { grid-template-columns: minmax(110px, 140px) minmax(110px, 1fr) minmax(120px, 170px); }
+  .betctl { min-width: 0; }
+  .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .stake-result { flex-direction: column; gap: 2px; }
+  .target-control { flex-direction: column; align-items: stretch; gap: 2px; }
+  .target-control label { text-align: center; }
+  .primary .pl { font-size: 16px; letter-spacing: 0.02em; }
+}

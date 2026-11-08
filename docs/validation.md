@@ -1,0 +1,38 @@
+# Validation
+
+The preselected-target update was validated locally on 2026-11-09 using Node 22.23.2 and Chromium. Local validation does not establish platform approval.
+
+## Preselected target update
+
+- `npm test`: **18 passing tests**, including every target’s exact 97% RTP, zero-or-target payouts, no catches beyond the target, target-specific operator limits, server mode selection, restart recovery and replay validation.
+- `npm run build:stake`: TypeScript, deterministic generation and independent artifact checks pass for **14 targets**, **32,256 books** and **29 math files**. The generated manifest identifies the matching frontend and math version `egg-bandit-target-v2`.
+- Stake browser suite: **15 passing scenarios** exercising the 2× default; selection of 1.05×, 3×, 10× and 10,000×; auto collection and busts; target lock against injected change events; mismatched-result rejection; saved target restoration despite changed preferences; replay; delayed settlement; production assets; social wording and jurisdiction flags. The final frontend rebuild also passed the three local-preview, replay and production-upload scenarios, with layout checks at 390×844, 480×320 and 1440×900.
+- The target selector supports the 14 published modes. Arbitrary typed multipliers are not implemented. Live platform acceptance of the mechanic and its target distributions remains unverified.
+
+The following records describe the earlier automatic-heist version and the original interactive game, validated on 2026-11-08.
+
+## Earlier automated checks
+
+- `npm test`: **18 passing tests**. Original math/rendering regression, server validation and persistence, RGS transport, replay, every published outcome, exact weighted RTP, amount precision, and the local RGS simulator.
+- `npm run build`: original static frontend and compiled TypeScript Node backend passed.
+- `npm run build:stake`: strict TypeScript, reproducible math generation, static upload build and artifact validation passed. Includes **5,632** books, **97% exact weighted RTP**, **10,000×** maximum prize, matching positive weights/payouts, and a SHA-256 file manifest.
+- Original browser suite: **8 passing scenarios** for both local hostnames, original play/reload, three viewport sizes, rejected Stake launches at the original entry point, and lost-response recovery.
+- Stake browser suite: **11 passing scenarios** for local preview; 0×, 1.05× and 10,000× outcomes; precise small prizes and balances; lost-play-response resume without a second debit; public replay twice; mobile/social wording and jurisdiction controls; production assets hosted below a URL prefix; missing production credentials; plain replay 404; lost-settlement-response recovery without a second credit; and minimum round duration.
+- Production frontend asset checks reject source maps, databases, TypeScript source, raw math books, remote fonts, original demo actions and local RGS fallback code. Relative asset loading was exercised in Chromium.
+- The original `egg-bandit.html` remains unchanged. The renderer's only extension accepts alternate idle speech; its drawing code, original default speech, audio and base CSS are regression-checked.
+
+The original and Stake suites cover **19 passing browser scenarios** in total. The final balance-precision change also passed targeted development and production-bundle checks. Run `npm run build:stake` before `npm run test:e2e` to include the production bundle tests.
+
+The browser tests use mocked documented RGS responses for deterministic rare outcomes and the real local simulator for preview play. They do not call a live Stake wallet. CI installs Chromium; this workstation used `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium`.
+
+## Issues found and fixed
+
+The local origin failure came from Vite rewriting the Host header. Both API proxies now preserve Host, and tests exercise the default origin behavior without an override.
+
+Chromium caught an unbound native `fetch` call in the RGS client. The default transport now calls `globalThis.fetch` in its proper context. Browser tests cover the actual production transport.
+
+The small replay view initially retained an empty grid column from the original amount controls. Its grid now gives the available width to replay and result controls. Operator session metrics are displayed on the main screen, and the required operation disclaimer is included in the rules.
+
+## External verification
+
+Live authentication/settlement/checkpoints and replay, account-specific flags and portal checks, promotional asset review, mobile Safari, production load, and platform acceptance remain unverified. The submission guide lists those steps. No upload, deployment, approval, git commit or push was performed.

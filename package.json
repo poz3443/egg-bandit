@@ -1,0 +1,43 @@
+{
+  "name": "egg-bandit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "predev": "node scripts/check-node.mjs",
+    "dev": "concurrently -k -n api,web \"tsx watch scripts/dev-server.ts\" \"vite --host 127.0.0.1\"",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
+    "prestart": "node scripts/check-node.mjs",
+    "start": "node build/server/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "check:stake": "node --import tsx scripts/check-stake.ts",
+    "math:report": "tsx scripts/math-report.ts",
+    "math:stake": "node --import tsx scripts/stake/generate.ts",
+    "build:stake": "npm run typecheck && npm run math:stake && vite build --config vite.stake.config.ts && npm run check:stake",
+    "preview:stake": "vite preview --config vite.stake.config.ts --host 127.0.0.1",
+    "test:stake": "node --import tsx --test tests/stake*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/static": "^10.1.10",
+    "@fontsource/fredoka": "^5.2.7",
+    "@fontsource/lilita-one": "^5.2.6",
+    "@fontsource/roboto": "^5.2.8",
+    "fastify": "^5.6.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^22.19.0",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  }
+}

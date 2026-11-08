@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Egg Bandit</title>
+<meta name="theme-color" content="#1b1c1d" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="stylesheet" href="../src/client/styles.css" />
+<link rel="stylesheet" href="../src/stake/client/stake.css" />
+</head>
+<body>
+
+  <div class="game-shell">
+    <header class="hud-top" id="hudTop">
+      <div class="bar">
+        <div class="logo"><span class="logo-egg" aria-hidden="true"></span><span class="logo-text"><span class="l1">EGG</span> BANDIT</span></div>
+        <div class="spacer"></div>
+        <button class="howbtn" id="infoBtn" aria-label="How to play"><span class="q">?</span><span class="howtxt">How to play?</span></button>
+        <div class="balance" id="balanceBox"><span class="k">Balance</span><span class="v" id="balance">—</span></div>
+        <button class="iconbtn" id="settingsBtn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="subbar">
+        <div class="history" id="history" aria-label="Recent rounds"></div>
+        <span class="rtp-tag">RTP <span data-rtp>97%</span></span>
+        <button class="fair-pill" id="fairPill" title="Prize table"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fp-long">Prize table</span><span class="fp-short">Prizes</span></button>
+      </div>
+      <div id="sessionMetrics" hidden></div>
+    </header>
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="A caveman bandit sneaks eggs out from under a sleeping dinosaur"></canvas>
+      <div class="banner" id="winBanner" role="status" aria-live="polite"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
+    </main>
+    <footer class="hud-bottom" id="hudBottom">
+      <div class="betpanel">
+        <div class="betctl">
+          <div class="amount">
+            <button class="step" id="betDec" aria-label="Lower play amount">−</button>
+            <select class="v" id="betSelect" aria-label="Play amount" disabled></select>
+            <button class="step" id="betInc" aria-label="Raise play amount">+</button>
+          </div>
+          <div class="quick" id="quickBets" aria-label="Quick amounts"></div>
+        </div>
+
+        <button class="primary is-start" id="primaryBtn" disabled>
+          <span class="pl" id="primaryLabel">LOADING</span>
+          <span class="ps" id="primarySub">Please wait</span>
+        </button>
+
+        <div class="auto stake-result">
+          <div class="target-control"><label for="targetSelect" id="targetLabel">Auto collect at</label><select id="targetSelect" aria-describedby="targetHint" disabled></select></div>
+          <small id="targetHint">Choose your target before Play</small>
+          <div class="last-prize"><span class="result-label">Last prize</span> <strong id="resultAmount">—</strong></div>
+          <small id="sessionStatus" role="status"></small>
+        </div>
+      </div>
+    </footer>
+    <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="modal-card">
+        <button class="iconbtn close" id="infoClose" aria-label="Close">✕</button>
+        <h2 id="infoTitle">How to play</h2>
+        <ul class="rules">
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><ellipse cx="21" cy="23" rx="13" ry="16" fill="#f6ecda" stroke="#221710" stroke-width="2"/><rect x="5" y="16" width="32" height="8" rx="4" fill="#221710"/><circle cx="16" cy="20" r="2.2" fill="#fff"/><circle cx="26" cy="20" r="2.2" fill="#fff"/></svg>
+            <span>Choose your play amount and <b>collection target</b>, then press <b>Play</b>. Your target locks for that round.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#f2c23a" stroke="#221710" stroke-width="2"/><circle cx="21" cy="21" r="11" fill="none" stroke="#c98a12" stroke-width="2.5"/><path d="M24.5 16.5c-.8-1-2-1.5-3.5-1.5-2 0-3.4 1-3.4 2.6 0 3.6 7 1.8 7 5.4 0 1.7-1.5 2.8-3.6 2.8-1.6 0-2.9-.6-3.7-1.7M21 13v2m0 11v2.5" fill="none" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>The bandit catches eggs until he reaches your target or gets caught. Reaching your target automatically collects your play amount multiplied by that target. For example, a 2× target returns 2× your amount on a win.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#d6f0ff" stroke="#221710" stroke-width="2"/><path d="M13 16a9 9 0 0 1 7-5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M27 29l4 4M31 27l3 1M29 31l1 3" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>If the bubble pops before your target, the round returns 0×. The result is fixed when you press Play. You cannot change the target or collect early during the round.</span>
+          </li>
+        </ul>
+        <div class="tiers" aria-label="Egg types">
+          <div class="tier normal"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f6ecda" stroke="#221710" stroke-width="1.8"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff" transform="rotate(-25 10.5 13)"/></svg><b>Normal</b><span>×1.05–×1.14<br />Multiplier boost</span></div>
+          <div class="tier blue"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#4a86e0" stroke="#221710" stroke-width="1.8"/><circle cx="19" cy="24" r="2" fill="#d8e8ff"/><circle cx="12" cy="28" r="1.6" fill="#d8e8ff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#bcd7ff" transform="rotate(-25 10.5 13)"/></svg><b>Blue</b><span>×1.22–×1.60<br />Multiplier boost</span></div>
+          <div class="tier golden"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f2c23a" stroke="#221710" stroke-width="1.8"/><path d="M21 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff4b0" transform="rotate(-25 10.5 13)"/></svg><b>Golden</b><span>×1.90–×4.00<br />Multiplier boost</span></div>
+        </div>
+        <button class="gotit" id="infoOk">Got it</button>
+        <p class="fine">Every target costs 1× your selected amount. Intermediate multipliers are provisional: only reaching your target awards a prize. Rounds are independent; previous results do not change the next round.</p><p class="fine">Theoretical RTP for every target: <span data-rtp>97%</span>. Selected target and maximum prize: <span data-target>2×</span>. Available targets range from 1.05× to 10,000×. Higher targets are reached less often; see the prize table for each target’s chance. RTP is a long-run average, not a promise for a session.</p><p class="fine">Use − / + or the amount menu to change the play amount. Choose the automatic collection multiplier from the target menu before Play. Space starts one play when enabled. The menu controls sound, music, screen shake and animation speed. Speed and sounds never change results. There is no autoplay.</p>
+        <h3>Game operation</h3>
+        <p class="fine" id="gameDisclaimer">In case of malfunction, all plays and prizes are void. Keep a stable internet connection; after disconnecting, reload to finish any incomplete round. RTP is calculated over many plays. The scene is an illustration, not a physical device. Prizes are settled from the remote game server’s response; browser animations cannot change them.</p>
+      </div>
+    </div>
+    <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="modal-card settings-card">
+        <button class="iconbtn close" id="setClose" aria-label="Close">✕</button>
+        <h2 id="setTitle">Settings</h2>
+        <div class="set-cols">
+        <div class="set-list">
+          <div class="set-row"><span>Sound<small>All game sounds</small></span><button class="toggle on" id="setSound" role="switch" aria-checked="true" aria-label="Sound"></button></div>
+          <div class="set-row"><span>Music<small>The sneaky background tune</small></span><button class="toggle on" id="setMusic" role="switch" aria-checked="true" aria-label="Music"></button></div>
+          <div class="set-row"><span>Screen shake<small>Wobble on big moments</small></span><button class="toggle on" id="setShake" role="switch" aria-checked="true" aria-label="Screen shake"></button></div>
+          <div class="set-row"><span>Game speed<small id="speedHint">Animation speed only</small></span>
+            <div class="seg" role="group" aria-label="Game speed"><button data-speed="0" aria-pressed="false">Relaxed</button><button data-speed="1" aria-pressed="true">Fast</button><button data-speed="2" aria-pressed="false">Turbo</button></div>
+          </div>
+        </div>
+        <section>
+        <h3>Game info</h3>
+        <div class="facts">
+          <div class="fact"><b id="factMaxWin">2×</b><span>Target max prize</span></div>
+          <div class="fact"><b id="factMinBet">—</b><span>Minimum amount</span></div>
+          <div class="fact"><b id="factMaxBet">—</b><span>Maximum amount</span></div>
+        </div>
+        <button class="fair-row" id="setFair"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Prize table</b><small>All available final prizes</small></span><span class="chev" aria-hidden="true">›</span></button>
+        </section>
+        </div>
+        <div class="modal-actions">
+          <button class="btn2" id="setRules">How to play</button>
+          
+        </div>
+        <button class="gotit" id="setDone">Done</button>
+        <p class="fine" id="sessionFacts">2× target · 1× cost · 97% RTP</p>
+      </div>
+    </div>
+
+    <div class="modal" id="paytableModal" role="dialog" aria-modal="true" aria-labelledby="paytableTitle">
+      <div class="modal-card">
+        <button class="iconbtn close" id="paytableClose" aria-label="Close">✕</button>
+        <h2 id="paytableTitle">Prize table</h2>
+        <p class="fine">Choose a target before Play. A winning round returns exactly that multiplier; a bust returns 0×. These are separate choices, each costing 1× your amount. Egg types show the progress toward your target, not separate prizes.</p>
+        <table class="how-table" id="prizeTable"><thead><tr><th>Target / prize</th><th>Reach target</th><th>Bust</th></tr></thead><tbody></tbody></table>
+        <p class="fine">97% theoretical RTP for every target · Selected maximum <span data-target>2×</span> · Probabilities rounded for display</p>
+        <button class="gotit" id="paytableDone">Done</button>
+      </div>
+    </div>
+
+  </div>
+
+<script type="module" src="../src/stake/client/main.ts"></script>
+</body>
+</html>
