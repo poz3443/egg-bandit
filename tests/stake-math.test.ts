@@ -62,7 +62,14 @@ test('currency display preserves small prizes and all operator levels', () => {
   assert.equal(prizeUnits(10000, 105), 10500);
   assert.equal(formatMoney(10500, 'USD', true), '$0.0105');
   assert.equal(formatMoney(10500, 'XSC', true), '0.0105 SC');
-  assert.equal(formatMoney(1000000, 'XEC'), '1.00 EC');
+  assert.equal(formatMoney(1000000, 'XEC'), '1.00 SC');
+  // Engine's currency formats: symbol, decimals and placement per code; unknown codes go after the amount.
+  const formats: Record<string, string> = { USD: '$10.00', EUR: '€10.00', CAD: 'CA$10.00', MXN: 'MX$10.00', JPY: '¥10', USDT: '10.00 USDT',
+    BTC: '10.000000 BTC', XSC: '10.00 SC', XGC: '10.00 GC', DKK: '10.00 KR', VND: '10 ₫', TRUMP: '10.00 TRUMP' };
+  for (const [currency, text] of Object.entries(formats)) assert.equal(formatMoney(10_000_000, currency), text, currency);
+  assert.equal(formatMoney(5_000, 'JPY', true), '¥0.005');
+  assert.equal(formatMoney(-1_500_000, 'USD', true), '-$1.50');
+  assert.equal(formatMoney(-1_500_000, 'XSC', true), '-1.50 SC');
   assert.throws(() => prizeUnits(Number.MAX_SAFE_INTEGER, 1000000));
   const config = { minBet: 10000, maxBet: 1000000, stepBet: 10000, betLevels: [1000000, 10000, 20000, 50000] };
   assert.deepEqual(betLevels(config), [10000, 20000, 50000, 1000000]);
@@ -84,5 +91,8 @@ test('replay is a GET without session credentials, with safe defaults and 404 ha
   assert.equal(replay.mode, MODE); assert.equal(replay.amount, 1000000); assert.equal(replay.currency, 'USD'); assert.equal(calls, 1);
   await assert.rejects(() => fetchReplay(query.replace('target_200', 'target_300'), async () => new Response(JSON.stringify({ payoutMultiplier: 2, costMultiplier: 1, state: book.events }))));
   await assert.rejects(() => fetchReplay(query, async () => new Response('', { status: 404 })), /could not be found/);
+  const ok = async () => new Response(JSON.stringify({ payoutMultiplier: 2, costMultiplier: 1, state: book.events }));
+  assert.equal((await fetchReplay(query.replace('%3Cbad%3E', 'USDT'), ok)).currency, 'USDT');
+  assert.equal((await fetchReplay(query.replace('%3Cbad%3E', 'BTC'), ok)).currency, 'BTC');
   await assert.rejects(() => fetchReplay(query, async () => new Response(JSON.stringify({ payoutMultiplier: 3, costMultiplier: 1, state: book.events }))));
 });

@@ -17,6 +17,7 @@ export async function fetchReplay(search: string, fetcher: typeof fetch = fetch)
   const rawAmount = Number(params.get('amount'));
   const amount = Number.isSafeInteger(rawAmount) && rawAmount > 0 && rawAmount <= 100_000_000_000 ? rawAmount : 1_000_000;
   const rawCurrency = params.get('currency') ?? 'USD';
-  const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'USD';
+  // Engine currency codes are 3 to 5 letters (USDT is 4); anything else falls back to USD.
+  const currency = /^[A-Z]{3,5}$/.test(rawCurrency) ? rawCurrency : 'USD';
   return { events, amount, currency, mode, costMultiplier: 1, social: params.get('social') === 'true', lang: params.get('lang') || 'en' };
 }

@@ -23,6 +23,7 @@ export class Presentation {
   private speed = 1;
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = createRenderer(canvas);
+    this.renderer.setLootGlyph(''); // no "$" until the launch is known not to be social play
     const resize = () => this.renderer.resize();
     window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize);
     void document.fonts.ready.then(resize);
@@ -84,6 +85,7 @@ export class Presentation {
     const minimum = (flags.minimumRoundDuration ?? 0) * 1000;
     if (performance.now() - started < minimum) await pause(minimum - (performance.now() - started));
   }
+  setLootGlyph(glyph: string) { this.renderer.setLootGlyph(glyph); }
   idle() {
     this.audio.stopEngine();
     Object.assign(this.view, { phase: 'IDLE', level: 0, multiplier: 1, stack: [], reveal: null, grab: null, popAt: -1,

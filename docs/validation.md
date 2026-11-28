@@ -2,6 +2,15 @@
 
 Local validation does not establish platform approval.
 
+## Engine self-check fixes
+
+Validated on 2026-11-28 after reviewing the game against Engine's self-check prompt (see the [submission guide](stake-readiness.md#engine-self-check)).
+
+- `npm test`: **19 passing tests**. New assertions cover Engine's currency formats (JPY, BTC, USDT, XEC, symbol placement, negatives), `rgs_url` with a scheme, trailing slash or port, and USDT/BTC replay currencies.
+- `npm run build:stake` and `npm run build` pass.
+- Browser suite: **27 passing scenarios** (8 original, 19 Stake). The new ones cover Space after clicking another control, a play the balance cannot cover, the 400×225 popout layout, and no “$” drawn on the scene in social play.
+- A separate review harness ran the production upload against a mock RGS serving the real books. Every main control was visible with no scrolling at 1024×576, 400×225, 800×450 and 425×812 (touch); the 400×225 scene grew from 17px to 108px tall. It also checked bet configuration from authenticate, resuming an open round at its own amount, no end-round after 0× rounds, invalid and scheme-prefixed `rgs_url`, replays at 400×225 in social mode, and nine currencies.
+
 ## Stake Studio limits update
 
 Validated on 2026-11-28 using Node 22.23.5 and Chromium.

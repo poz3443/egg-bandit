@@ -26,8 +26,10 @@ export type Round = z.infer<typeof roundSchema>;
 export type Configuration = z.infer<typeof configSchema>;
 export type Jurisdiction = z.infer<typeof jurisdictionSchema>;
 export interface StakeLaunch { sessionID: string; baseURL: string; lang: string; social: boolean; demo: boolean; }
-export function rgsHost(host: string | null): string {
-  if (!host || !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) || host.includes('..')) throw new Error('Invalid game server address.');
+// rgs_url usually arrives as a bare host; an https:// prefix, trailing slash or port is accepted too. Always HTTPS.
+export function rgsHost(value: string | null): string {
+  const host = (value ?? '').trim().replace(/^https:\/\//i, '').replace(/\/+$/, '');
+  if (!/^(?=[^:]{1,253}(?::|$))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/i.test(host) || host.includes('..')) throw new Error('Invalid game server address.');
   return `https://${host}`;
 }
 export function parseStakeLaunch(search: string): StakeLaunch {

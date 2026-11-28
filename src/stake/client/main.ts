@@ -53,7 +53,8 @@ function sync() {
   primary.disabled = busy || failed || (!replayMode && !resumeRound && selected > balance.amount);
   const progressLabels = { starting: 'STARTING', playing: 'PLAYING', collecting: 'COLLECTING', finishing: 'FINISHING' };
   element('primaryLabel').textContent = failed ? 'RELOAD' : busy ? (roundPhase ? progressLabels[roundPhase] : 'PLEASE WAIT') : resumeRound ? 'RESUME' : replayMode ? (replayed ? 'PLAY AGAIN' : 'PLAY REPLAY') : 'PLAY';
-  element('primarySub').textContent = replayMode && replay ? `${money(replay.amount, true)} · 1× cost` : selected ? `${money(selected, true)} · ${currentTargetLabel()}` : 'Connecting…';
+  const tooLow = !replayMode && !resumeRound && !busy && !failed && selected > balance.amount;
+  element('primarySub').textContent = replayMode && replay ? `${money(replay.amount, true)} · 1× cost` : tooLow ? 'Balance too low' : selected ? `${money(selected, true)} · ${currentTargetLabel()}` : 'Connecting…';
   targetSelect.disabled = busy || replayMode || !!resumeRound;
   targetSelect.value = currentMode();
   element('targetHint').textContent = replayMode ? `Recorded target: ${currentTargetLabel()}` : (resumeRound || busy && roundPhase) ? `Locked for this round · ${currentTargetLabel()}` : 'Choose your target before Play';
@@ -126,8 +127,12 @@ function closeModal() {
 for (const [button, id] of [['infoBtn', 'infoModal'], ['setRules', 'infoModal'], ['settingsBtn', 'settingsModal'], ['fairPill', 'paytableModal'], ['setFair', 'paytableModal']]) element(button).addEventListener('click', () => modal(id));
 for (const id of ['infoClose', 'infoOk', 'setClose', 'setDone', 'paytableClose', 'paytableDone']) element(id).addEventListener('click', closeModal);
 document.querySelectorAll('.modal').forEach(node => node.addEventListener('click', e => { if (e.target === node) closeModal(); }));
+// Outside the rules and settings windows Space always does what Play does, even when −, +, a quick amount or a menu
+// has focus: it never scrolls the page or presses the focused control. Text fields would keep Space for typing.
+const spaceForPlay = (event: KeyboardEvent) => event.code === 'Space' && !document.querySelector('.modal.open')
+  && !(event.target instanceof HTMLElement && event.target.matches('input, textarea'));
+document.addEventListener('keyup', event => { if (spaceForPlay(event)) event.preventDefault(); });
 document.addEventListener('keydown', event => {
-  if (event.code === 'Space' && flags.disabledSpacebar && event.target === primary) { event.preventDefault(); return; }
   const open = document.querySelector<HTMLElement>('.modal.open');
   if (open) {
     if (event.key === 'Escape') closeModal();
@@ -139,8 +144,9 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if (event.code === 'Space' && !event.repeat && !flags.disabledSpacebar && !(event.target instanceof HTMLElement && event.target.matches('input, select, textarea, button'))) {
-    event.preventDefault(); void play();
+  if (spaceForPlay(event)) {
+    event.preventDefault();
+    if (!event.repeat && !flags.disabledSpacebar) void play();
   }
 });
 select.addEventListener('change', () => { if (!busy && !resumeRound && levels.includes(Number(select.value))) selected = Number(select.value); sync(); });
@@ -206,6 +212,11 @@ async function presentRound(round: Round, amount: number, resumed: boolean, mode
 }
 async function play() {
   if (busy || failed) return;
+  // Never send a play the balance cannot cover; explain instead (Space can reach here while Play is disabled).
+  if (!replayMode && !resumeRound && selected > balance.amount) {
+    banner('Balance too low', 'Your balance does not cover this play amount. Choose a smaller amount.');
+    return;
+  }
   busy = true; roundPhase = 'starting'; sync(); element('winBanner').classList.remove('show'); presentation.audio.resume();
   try {
     if (replayMode) {
@@ -233,7 +244,7 @@ async function boot() {
   if (replayMode) {
     document.body.classList.add('replay-mode');
     replay = await fetchReplay(location.search); balance.currency = replay.currency;
-    flags = { socialCasino: replay.social }; configureSettings();
+    flags = { socialCasino: replay.social || ['XGC', 'XSC', 'XEC'].includes(replay.currency) }; configureSettings();
     element('sessionStatus').textContent = 'Replay · 1× cost';
     element('factMinBet').textContent = money(replay.amount, true); element('factMaxBet').textContent = money(replay.amount, true);
   } else {
@@ -266,6 +277,7 @@ async function boot() {
     }
   }
   document.body.dataset.social = String(flags.socialCasino ?? false);
+  presentation.setLootGlyph(flags.socialCasino ? '' : '$'); // no "$" artwork in social play
   element('targetLabel').textContent = flags.socialCasino ? 'Auto collect at' : 'Auto cash-out at';
   busy = false; sync();
   window.setInterval(() => {

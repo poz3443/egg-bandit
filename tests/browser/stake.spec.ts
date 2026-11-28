@@ -13,9 +13,9 @@ const bookFor = (payout: number) => {
   return libraries.get(mode)!.find(item => item.book.payoutMultiplier === payout)!.book;
 };
 const launch = '/stake/?sessionID=browser-test&rgs_url=rgs.example.test';
-async function fixture(page: Page, payout = 200, currency = 'USD', jurisdiction: Jurisdiction = {}, drop: boolean | 'end' = false, bookPayout = payout) {
+async function fixture(page: Page, payout = 200, currency = 'USD', jurisdiction: Jurisdiction = {}, drop: boolean | 'end' = false, bookPayout = payout, balance = 1000000000) {
   const book = bookFor(bookPayout);
-  let amount = 1000000000, round: Round | null = null;
+  let amount = balance, round: Round | null = null;
   const calls: string[] = [];
   await page.route('https://rgs.example.test/**', async route => {
     if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } }); return; }
@@ -276,4 +276,66 @@ test('operator minimum round duration keeps play disabled after the animation', 
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(0);
   await page.clock.fastForward(30000); await complete(page);
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(1);
+});
+
+test('Space plays like the Play button even after another control was clicked, but not inside a window', async ({ page }) => {
+  const calls = await fixture(page, 0);
+  await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  const plays = () => calls.filter(path => path === '/wallet/play').length;
+  await page.locator('#betInc').click(); await expect(page.locator('#betSelect')).toHaveValue('20000');
+  await page.keyboard.press('Space'); await complete(page);
+  expect(plays()).toBe(1); await expect(page.locator('#betSelect')).toHaveValue('20000');
+  await page.locator('#targetSelect').selectOption('target_200'); await page.keyboard.press('Space'); await complete(page);
+  expect(plays()).toBe(2);
+  await page.locator('#infoBtn').click(); await page.keyboard.press('Space'); await page.clock.fastForward(1000);
+  expect(plays()).toBe(2);
+});
+
+test('a play the balance cannot cover is explained and never sent', async ({ page }) => {
+  const calls = await fixture(page, 200, 'USD', {}, false, 200, 5000);
+  await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primarySub')).toHaveText('Balance too low');
+  await expect(page.locator('#primaryBtn')).toBeDisabled();
+  await page.keyboard.press('Space'); await page.clock.fastForward(500);
+  await expect(page.locator('#bannerTitle')).toHaveText('Balance too low');
+  await expect(page.locator('#primaryLabel')).toHaveText('PLAY');
+  expect(calls.filter(path => path === '/wallet/play')).toHaveLength(0);
+});
+
+test('popout S (400x225) keeps the scene and every main control visible', async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 400, height: 225 }); await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  expect((await box('#scene')).height).toBeGreaterThanOrEqual(90);
+  for (const selector of ['#primaryBtn', '#betDec', '#betInc', '#betSelect', '#targetSelect', '#infoBtn', '#settingsBtn', '#fairPill', '#balance']) {
+    const b = await box(selector);
+    expect(b.y >= 0 && b.y + b.height <= 225 && b.x >= 0 && b.x + b.width <= 400, selector).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('#primaryBtn').click(); await complete(page);
+  await page.screenshot({ path: 'test-results/stake-popout-s.png' });
+});
+
+test('social play never draws a "$" on the scene', async ({ page }) => {
+  await page.addInitScript(() => {
+    const drawn: string[] = ((window as unknown as { drawn: string[] }).drawn = []);
+    for (const name of ['fillText', 'strokeText'] as const) {
+      const original = CanvasRenderingContext2D.prototype[name];
+      CanvasRenderingContext2D.prototype[name] = function (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) {
+        drawn.push(String(text)); return original.call(this, text, x, y, maxWidth);
+      };
+    }
+  });
+  await fixture(page, 200, 'XSC');
+  await page.clock.install(); await page.goto(`${launch}&social=true`);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  await page.locator('#primaryBtn').click(); await complete(page);
+  await expect(page.locator('#resultAmount')).toHaveText('0.02 SC');
+  const drawn = await page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(drawn.filter(text => text.includes('$'))).toEqual([]);
+  const controls = await page.locator('#controlsTable th').allTextContents();
+  for (const control of ['Play', 'Space bar', '− / +', 'Amount menu', 'Quick amounts', 'Target menu', '?', '☰ Menu', 'Prize table', 'Recent rounds']) expect(controls).toContain(control);
 });
