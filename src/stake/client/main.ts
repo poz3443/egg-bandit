@@ -166,6 +166,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach(button => b
 }));
 primary.addEventListener('click', event => { if (event.detail > 0) primary.blur(); void play(); });
 const prizeBody = element<HTMLTableElement>('prizeTable').tBodies[0];
+document.querySelectorAll<HTMLElement>('[data-rtp]').forEach(node => { node.textContent = `${RTP_PERCENT}%`; });
 for (const target of TARGETS) {
   const chance = RTP_PERCENT / target.payout * 100;
   const row = prizeBody.insertRow(); row.insertCell().textContent = targetLabel(target.mode);

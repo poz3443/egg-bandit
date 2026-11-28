@@ -17,7 +17,7 @@ const reports = TARGETS.map((target, index) => {
   return {
     mode: target.mode, target: target.payout / 100, books: library.length,
     totalWeight: weights.total, rtp: RTP_PERCENT / 100, costMultiplier: COST,
-    exactWeightedPayoutHundredths: String(BigInt(weights.total) * BigInt(RTP_PERCENT)),
+    exactWeightedPayoutHundredths: String(BigInt(weights.win) * BigInt(target.payout)),
     maxWin: target.payout / 100, hitRate: weights.win / weights.total,
     standardDeviation: Math.sqrt(RTP_PERCENT / 100 * target.payout / 100 - (RTP_PERCENT / 100) ** 2),
     distribution: [{ multiplier: 0, probability: weights.loss / weights.total }, { multiplier: target.payout / 100, probability: weights.win / weights.total }],

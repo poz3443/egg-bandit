@@ -2,7 +2,7 @@
 
 Egg Bandit includes the original interactive game and a separate Stake Engine version using the same canvas artwork, animations, fonts and synthesized audio. The Stake version lets the player choose an auto cash-out multiplier before Play. The RGS then selects the complete win/bust result for that target before animation starts.
 
-In the Stake game, choose **Auto cash-out at** (2× by default), then press **Play** once. Reaching your chosen target automatically returns exactly that multiplier; getting caught first returns 0×. The target and play amount lock until settlement, including after a reload. The button shows **Playing → Collecting → Finishing**. There are 14 published target choices from 1.05× to 10,000×, each at a 1× cost and 97% theoretical RTP. Arbitrary typed targets are not offered because each available target has its own published RGS mode and math files.
+In the Stake game, choose **Auto cash-out at** (2× by default), then press **Play** once. Reaching your chosen target automatically returns exactly that multiplier; getting caught first returns 0×. The target and play amount lock until settlement, including after a reload. The button shows **Playing → Collecting → Finishing**. There are 11 published target choices from 1.5× to 10,000×, each at a 1× cost and 96.5% theoretical RTP. Arbitrary typed targets are not offered because each available target has its own published RGS mode and math files.
 
 ## Test locally
 
@@ -30,7 +30,7 @@ If the API reports `No such built-in module: node:sqlite`, that terminal is runn
 npm run build:stake
 ```
 
-This type-checks the code, generates and independently validates the math, builds the static frontend, checks that demo/server code is absent from the upload, and writes SHA-256 hashes.
+This type-checks the code, generates the math and validates it independently, including Stake Studio's upload limits (RTP 96.0–96.7%, 0.1× payout steps, standard deviation of at least 0.6 per 1× mode). It then builds the static frontend, checks that demo/server code is absent from the upload, and writes SHA-256 hashes.
 
 | Output | Purpose |
 | --- | --- |
@@ -41,7 +41,7 @@ This type-checks the code, generates and independently validates the math, build
 
 The uploaded frontend connects directly to the launch-provided Stake RGS. The Node server is **not** deployed to Stake. `npm run preview:stake` serves the production frontend on port 4173, but requires valid Stake launch parameters; use `npm run dev` and `/stake/` for local demo play.
 
-Implemented: authentication, operator amounts/currency, one active round, event checkpoints, resume, settlement, unauthenticated replay, social wording, jurisdiction controls, local assets and rules/prize table. Math version `egg-bandit-target-v2`: **14 target modes** at 1× cost, exact weighted **97% RTP per target**, up to **10,000×**, and **32,256** event books.
+Implemented: authentication, operator amounts/currency, one active round, event checkpoints, resume, settlement, unauthenticated replay, social wording, jurisdiction controls, local assets and rules/prize table. Math version `egg-bandit-target-v3`: **11 target modes** at 1× cost, exact weighted **96.5% RTP per target**, up to **10,000×**, and **25,344** event books.
 
 See [submission guide](docs/stake-readiness.md), [math specification](docs/stake-math.md), [architecture](docs/architecture.md) and [validation](docs/validation.md). The files are locally validated; live RGS testing, portal checks, art ownership review and platform approval still require your Engine account.
 

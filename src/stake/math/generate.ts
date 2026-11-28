@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { EGG_CLASSES, RARITY, revealEgg, type EggClass } from '../../shared/config.js';
 import { type Book, type EggEvent, readEvents } from '../events.js';
-import { MODE, RTP_PERCENT, STAKE_MATH_VERSION, targetForMode, targetWeights } from './config.js';
+import { MODE, RTP_PERMILLE, STAKE_MATH_VERSION, targetForMode, targetWeights } from './config.js';
 
 export interface WeightedBook { book: Book; weight: number }
 function rngFor(label: string) {
@@ -71,6 +71,7 @@ export function generateLibrary(mode = MODE): WeightedBook[] {
   }
   const total = output.reduce((sum, item) => sum + BigInt(item.weight), 0n);
   const paid = output.reduce((sum, item) => sum + BigInt(item.weight) * BigInt(item.book.payoutMultiplier), 0n);
-  if (total !== BigInt(weights.total) || paid !== BigInt(RTP_PERCENT) * total) throw new Error('Target distribution has an incorrect RTP.');
+  // paid is in hundredths of a multiplier, so RTP = paid / (100 * total) = RTP_PERMILLE / 1000.
+  if (total !== BigInt(weights.total) || paid * 10n !== BigInt(RTP_PERMILLE) * total) throw new Error('Target distribution has an incorrect RTP.');
   return output;
 }
