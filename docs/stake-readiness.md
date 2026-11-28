@@ -67,6 +67,16 @@ On 2026-11-28 the game was reviewed against Engine's self-check prompt (`https:/
 
 Still for a person: [217] confirm the caveman does not read as a child; [253] the pick-a-multiplier mechanic resembles Limbo, so be ready to explain it; final visual checks at the four sizes, including `CA$`, `MX$` and `USDT` amounts.
 
+## Live RGS reply format
+
+The first Studio launch stopped at “The game response could not be read”: the live `/wallet/authenticate` reply differed from what the client required. The client now reads replies as Engine's [API reference](https://github.com/engineio/docs/tree/main/src/routes/docs/api) documents them:
+
+- `round` in authenticate may be `null`, missing, empty or the last completed round. Only a round with `active: true` is resumed.
+- Play replies may carry only `payoutMultiplier`, `costMultiplier` and `state`. A round with a payout stays open until end-round, and a 0× round is already closed.
+- `config.jurisdiction` (documented as unused), `betLevels`, `defaultBetLevel` and `gameModes` may be missing or `null`; `betModes` and `meta` are ignored.
+
+If a reply still cannot be read, the error names the endpoint and field, e.g. “The game server's /wallet/authenticate reply could not be read (config.stepBet)”.
+
 ## Implemented checks
 
 - The browser consumes RGS outcomes; it does not generate or choose a paid result.

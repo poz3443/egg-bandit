@@ -12,7 +12,9 @@ export async function fetchReplay(search: string, fetcher: typeof fetch = fetch)
   const url = `${rgsHost(params.get('rgs_url'))}/bet/replay/${[game, version, mode, event].map(encodeURIComponent).join('/')}`;
   const response = await fetcher(url, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(response.status === 404 ? 'This replay could not be found.' : 'Replay could not load. Try again later.');
-  const data = schema.parse(await response.json()), events = readEvents(data.state, target);
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) throw new Error(`Replay data could not be read (${parsed.error.issues[0]?.path.join('.') || 'format'}).`);
+  const data = parsed.data, events = readEvents(data.state, target);
   if (Math.abs(data.payoutMultiplier * 100 - payoutOf(events)) > 1e-6) throw new Error('Replay result does not match its events.');
   const rawAmount = Number(params.get('amount'));
   const amount = Number.isSafeInteger(rawAmount) && rawAmount > 0 && rawAmount <= 100_000_000_000 ? rawAmount : 1_000_000;
