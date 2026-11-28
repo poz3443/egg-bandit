@@ -10,6 +10,14 @@ test('RGS launch host and money validation', () => {
   assert.throws(() => toApiUnits(NaN));
   assert.throws(() => parseStakeLaunch('?sessionID=x&rgs_url=host/path'));
   assert.throws(() => parseStakeLaunch('?sessionID=x&rgs_url=host&replay=true'));
+  // Engine may send rgs_url with or without a scheme; the game always connects over HTTPS.
+  for (const value of ['https://rgs.example.com', 'https%3A%2F%2Frgs.example.com%2F', 'HTTPS://rgs.example.com']) {
+    assert.match(parseStakeLaunch(`?sessionID=x&rgs_url=${value}`).baseURL, /^https:\/\/rgs\.example\.com$/i);
+  }
+  assert.equal(parseStakeLaunch('?sessionID=x&rgs_url=rgs.example.com:8443').baseURL, 'https://rgs.example.com:8443');
+  for (const value of ['http://rgs.example.com', 'user@rgs.example.com', 'rgs.example.com:port', 'javascript:alert(1)', '']) {
+    assert.throws(() => parseStakeLaunch(`?sessionID=x&rgs_url=${encodeURIComponent(value)}`), /Invalid game server address/);
+  }
 });
 test('RGS loss skips settlement; active wins block new bets until settled', async () => {
   const paths: string[] = []; let winning = false;

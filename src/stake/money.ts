@@ -6,13 +6,28 @@ export function prizeUnits(amount: number, multiplierHundredths: number): number
   if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Prize exceeds supported precision.');
   return Number(value);
 }
+// Display formats from Engine's currency reference (symbol, decimals, symbol placement). USDT, BTC and XEC
+// come from Engine's approval self-check table. Unlisted codes use Engine's fallback: the code after the amount, 2 decimals.
+const CURRENCIES: Record<string, { symbol: string; decimals: number; after?: boolean }> = {
+  USD: { symbol: '$', decimals: 2 }, CAD: { symbol: 'CA$', decimals: 2 }, JPY: { symbol: '¥', decimals: 0 }, EUR: { symbol: '€', decimals: 2 },
+  RUB: { symbol: '₽', decimals: 2 }, CNY: { symbol: 'CN¥', decimals: 2 }, PHP: { symbol: '₱', decimals: 2 }, INR: { symbol: '₹', decimals: 2 },
+  IDR: { symbol: 'Rp', decimals: 0 }, KRW: { symbol: '₩', decimals: 0 }, BRL: { symbol: 'R$', decimals: 2 }, MXN: { symbol: 'MX$', decimals: 2 },
+  DKK: { symbol: 'KR', decimals: 2, after: true }, PLN: { symbol: 'zł', decimals: 2, after: true }, VND: { symbol: '₫', decimals: 0, after: true },
+  TRY: { symbol: '₺', decimals: 2 }, CLP: { symbol: 'CLP', decimals: 0, after: true }, ARS: { symbol: 'ARS', decimals: 2, after: true },
+  PEN: { symbol: 'S/', decimals: 2 }, NGN: { symbol: '₦', decimals: 2 }, SAR: { symbol: 'SAR', decimals: 2, after: true },
+  ILS: { symbol: 'ILS', decimals: 2, after: true }, AED: { symbol: 'AED', decimals: 2, after: true }, TWD: { symbol: 'NT$', decimals: 2 },
+  NOK: { symbol: 'kr', decimals: 2 }, KWD: { symbol: 'KD', decimals: 2 }, JOD: { symbol: 'JD', decimals: 2 }, CRC: { symbol: '₡', decimals: 2 },
+  TND: { symbol: 'TND', decimals: 2, after: true }, SGD: { symbol: 'SG$', decimals: 2 }, MYR: { symbol: 'RM', decimals: 2 },
+  OMR: { symbol: 'OMR', decimals: 2, after: true }, QAR: { symbol: 'QAR', decimals: 2, after: true }, BHD: { symbol: 'BD', decimals: 2 },
+  XGC: { symbol: 'GC', decimals: 2, after: true }, XSC: { symbol: 'SC', decimals: 2, after: true }, XEC: { symbol: 'SC', decimals: 2, after: true },
+  USDT: { symbol: 'USDT', decimals: 2, after: true }, BTC: { symbol: 'BTC', decimals: 6, after: true },
+};
+// RGS amounts have 6 decimal places. `precise` keeps sub-unit prizes visible (up to 6 decimals) instead of rounding them away.
 export function formatMoney(units: number, currency: string, precise = false): string {
-  const social: Record<string, string> = { XGC: 'GC', XSC: 'SC', XEC: 'EC' };
-  const value = units / 1_000_000;
-  const decimals = precise ? 6 : 2;
-  if (social[currency]) return `${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: decimals })} ${social[currency]}`;
-  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: decimals }).format(value); }
-  catch { return `${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: decimals })} ${currency}`; }
+  const meta = CURRENCIES[currency] ?? { symbol: currency, decimals: 2, after: true };
+  const sign = units < 0 ? '-' : '';
+  const text = (Math.abs(units) / 1_000_000).toLocaleString('en-US', { minimumFractionDigits: meta.decimals, maximumFractionDigits: precise ? Math.max(meta.decimals, 6) : meta.decimals });
+  return meta.after ? `${sign}${text} ${meta.symbol}` : `${sign}${meta.symbol}${text}`;
 }
 export function betLimits(config: Configuration, mode = MODE) {
   const max = Math.min(config.maxBet, config.gameModes?.[mode]?.maxBet ?? config.maxBet);

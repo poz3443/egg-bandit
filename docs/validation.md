@@ -1,8 +1,28 @@
 # Validation
 
-The preselected-target update was validated locally on 2026-11-09 using Node 22.23.2 and Chromium. Local validation does not establish platform approval.
+Local validation does not establish platform approval.
+
+## Engine self-check fixes
+
+Validated on 2026-11-28 after reviewing the game against Engine's self-check prompt (see the [submission guide](stake-readiness.md#engine-self-check)).
+
+- `npm test`: **19 passing tests**. New assertions cover Engine's currency formats (JPY, BTC, USDT, XEC, symbol placement, negatives), `rgs_url` with a scheme, trailing slash or port, and USDT/BTC replay currencies.
+- `npm run build:stake` and `npm run build` pass.
+- Browser suite: **27 passing scenarios** (8 original, 19 Stake). The new ones cover Space after clicking another control, a play the balance cannot cover, the 400×225 popout layout, and no “$” drawn on the scene in social play.
+- A separate review harness ran the production upload against a mock RGS serving the real books. Every main control was visible with no scrolling at 1024×576, 400×225, 800×450 and 425×812 (touch); the 400×225 scene grew from 17px to 108px tall. It also checked bet configuration from authenticate, resuming an open round at its own amount, no end-round after 0× rounds, invalid and scheme-prefixed `rgs_url`, replays at 400×225 in social mode, and nine currencies.
+
+## Stake Studio limits update
+
+Validated on 2026-11-28 using Node 22.23.5 and Chromium.
+
+- `npm test`: **19 passing tests**. A new test checks that every target meets Studio's upload limits, and that the checker catches each one: the 96.0%–96.7% RTP window, 0.1× payout steps and the 0.6 minimum standard deviation.
+- `npm run build:stake`: passes for **11 targets**, **25,344 books** and **23 math files** at exactly 96.5% RTP, math version `egg-bandit-target-v3`. The release check also confirms the copyright notice in the rules disclaimer.
+- Browser suite: **23 passing scenarios** (8 original, 15 Stake). Scenarios that used 1.05× and 1.1× now use 1.5×.
+- A separate script applying the math SDK's Studio rules to the generated files reported no submission issues.
 
 ## Preselected target update
+
+Version v2 (97% RTP, 14 targets from 1.05×) was validated on 2026-11-09 using Node 22.23.2 and Chromium. It fails Studio's upload limits and was replaced by v3.
 
 - `npm test`: **18 passing tests**, including every target’s exact 97% RTP, zero-or-target payouts, no catches beyond the target, target-specific operator limits, server mode selection, restart recovery and replay validation.
 - `npm run build:stake`: TypeScript, deterministic generation and independent artifact checks pass for **14 targets**, **32,256 books** and **29 math files**. The generated manifest identifies the matching frontend and math version `egg-bandit-target-v2`.
@@ -35,4 +55,4 @@ The small replay view initially retained an empty grid column from the original 
 
 ## External verification
 
-Live authentication/settlement/checkpoints and replay, account-specific flags and portal checks, promotional asset review, mobile Safari, production load, and platform acceptance remain unverified. The submission guide lists those steps. No upload, deployment, approval, git commit or push was performed.
+Live authentication/settlement/checkpoints and replay, account-specific flags and portal checks, promotional asset review, mobile Safari, production load, and platform acceptance remain unverified. The submission guide lists those steps. No upload, deployment or approval has been performed.

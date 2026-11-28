@@ -27,3 +27,36 @@
   .target-control label { text-align: center; }
   .primary .pl { font-size: 16px; letter-spacing: 0.02em; }
 }
+#controlsTable th { white-space: nowrap; vertical-align: top; border-top: 1px solid var(--line); }
+/* Popout S (400×225) and other very short views: tighten the HUD so the scene keeps most of the height.
+   RTP and the prize table move over the scene's top-right corner; quick amounts and recent rounds are hidden. */
+@media (max-height: 300px) {
+  .hud-top { padding-top: calc(2px + env(safe-area-inset-top, 0px)); }
+  .bar { height: 32px; gap: 8px; }
+  .logo { font-size: 17px; }
+  .balance .k { display: none; }
+  .balance .v { font-size: 15px; }
+  .howbtn { height: 26px; }
+  .iconbtn { width: 28px; height: 28px; }
+  .subbar { position: absolute; top: calc(100% + 8px); right: 14px; height: 22px; z-index: 6; }
+  .subbar .history { display: none; }
+  .rtp-tag { padding: 3px 7px; border-radius: 10px; background: rgba(0, 0, 0, 0.55); color: #fff; }
+  .fair-pill { background: rgba(0, 0, 0, 0.6); }
+  .stage { margin-top: 4px; }
+  .hud-bottom { padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .betpanel { padding: 6px; gap: 4px 8px; grid-template-columns: minmax(96px, 120px) minmax(0, 1fr) minmax(104px, 140px); grid-template-areas: "ctl btn aut"; }
+  .replay-mode .betpanel { grid-template-columns: minmax(140px, 1fr) minmax(110px, 1fr); grid-template-areas: "btn aut"; }
+  .quick { display: none; }
+  .amount { height: 30px; }
+  .amount .v { font-size: 14px; }
+  .primary { min-height: 0; height: 56px; border-radius: 14px; }
+  .primary .pl { font-size: 15px; }
+  .primary .ps { font-size: 12px; }
+  .auto.stake-result { gap: 2px; padding-top: 0; border-top: 0; }
+  #targetHint, #sessionStatus { display: none; }
+  .replay-mode #targetHint { display: block; }
+  .target-control label { font-size: 10px; }
+  #targetSelect { padding: 2px 6px; font-size: 13px; }
+  .stake-result .result-label { font-size: 10px; }
+  #resultAmount { font-size: 13px; }
+}

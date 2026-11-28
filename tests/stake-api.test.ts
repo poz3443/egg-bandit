@@ -54,10 +54,10 @@ test('local RGS preserves progress across restarts and credits an active prize o
   let app = await createApp({ database, stakeDemo: true });
   try {
     const { sessionID } = (await app.inject({ method: 'POST', url: '/stake-local/session', payload: {} })).json();
-    const book = generateLibrary('target_110').find(item => item.book.payoutMultiplier === 110)!.book;
+    const book = generateLibrary('target_150').find(item => item.book.payoutMultiplier === 150)!.book;
     const db = new DatabaseSync(database);
     db.prepare('UPDATE stake_sessions SET state = ? WHERE id = ?').run(JSON.stringify({ balance: 999990000, authenticated: true,
-      round: { active: true, amount: 10000, payout: 11000, payoutMultiplier: 1.1, state: book.events, mode: 'target_110', event: '0' } }), sessionID);
+      round: { active: true, amount: 10000, payout: 15000, payoutMultiplier: 1.5, state: book.events, mode: 'target_150', event: '0' } }), sessionID);
     db.close();
     let progress = await app.inject({ method: 'POST', url: '/stake-local/bet/event', payload: { sessionID, event: '1' } });
     assert.equal(progress.statusCode, 200);
@@ -67,13 +67,13 @@ test('local RGS preserves progress across restarts and credits an active prize o
     app = await createApp({ database, stakeDemo: true });
     const auth = await app.inject({ method: 'POST', url: '/stake-local/wallet/authenticate', payload: { sessionID } });
     assert.equal(auth.json().round.event, '1'); assert.equal(auth.json().round.active, true);
-    assert.equal(auth.json().round.mode, 'target_110');
+    assert.equal(auth.json().round.mode, 'target_150');
     assert.equal((await app.inject({ method: 'POST', url: '/stake-local/wallet/play', payload: { sessionID, amount: 10000, mode: 'target_300' } })).statusCode, 400);
     const end = () => app.inject({ method: 'POST', url: '/stake-local/wallet/end-round', payload: { sessionID } });
-    assert.equal((await end()).json().balance.amount, 1000001000);
+    assert.equal((await end()).json().balance.amount, 1000005000);
     assert.equal((await end()).statusCode, 400);
     const balance = await app.inject({ method: 'POST', url: '/stake-local/wallet/balance', payload: { sessionID } });
-    assert.equal(balance.json().balance.amount, 1000001000);
+    assert.equal(balance.json().balance.amount, 1000005000);
   } finally { await app.close(); rmSync(folder, { recursive: true, force: true }); }
 });
 

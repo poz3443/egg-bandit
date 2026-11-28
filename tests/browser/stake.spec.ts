@@ -13,9 +13,9 @@ const bookFor = (payout: number) => {
   return libraries.get(mode)!.find(item => item.book.payoutMultiplier === payout)!.book;
 };
 const launch = '/stake/?sessionID=browser-test&rgs_url=rgs.example.test';
-async function fixture(page: Page, payout = 200, currency = 'USD', jurisdiction: Jurisdiction = {}, drop: boolean | 'end' = false, bookPayout = payout) {
+async function fixture(page: Page, payout = 200, currency = 'USD', jurisdiction: Jurisdiction = {}, drop: boolean | 'end' = false, bookPayout = payout, balance = 1000000000) {
   const book = bookFor(bookPayout);
-  let amount = 1000000000, round: Round | null = null;
+  let amount = balance, round: Round | null = null;
   const calls: string[] = [];
   await page.route('https://rgs.example.test/**', async route => {
     if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } }); return; }
@@ -52,7 +52,7 @@ test('Stake local preview uses the same math and completes one automatic heist',
   await expect(page.locator('#primaryBtn')).toBeEnabled();
   await expect(page.locator('#sessionStatus')).toHaveText('Local preview · Demo credits');
   await expect(page.locator('#betSelect option')).toHaveCount(13);
-  await expect(page.locator('#targetSelect option')).toHaveCount(14);
+  await expect(page.locator('#targetSelect option')).toHaveCount(11);
   await expect(page.locator('#targetSelect')).toHaveValue('target_200');
   await expect(page.locator('#autoToggle')).toHaveCount(0);
   await page.locator('#primaryBtn').click(); await complete(page);
@@ -68,7 +68,7 @@ test('Stake local preview uses the same math and completes one automatic heist',
   expect(errors).toEqual([]);
 });
 
-for (const payout of [0, 105, 200, 300, 1000000]) {
+for (const payout of [0, 150, 200, 300, 1000000]) {
   test(`Stake RGS ${payout / 100}x outcome settles correctly and displays exact prizes`, async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     const calls = await fixture(page, payout);
@@ -80,9 +80,9 @@ for (const payout of [0, 105, 200, 300, 1000000]) {
     await page.locator('#primaryBtn').click();
     await expect(page.locator('#primaryBtn')).toBeDisabled();
     await complete(page);
-    const prizes: Record<number, string> = { 0: '$0.00', 105: '$0.0105', 200: '$0.02', 300: '$0.03', 1000000: '$100.00' };
+    const prizes: Record<number, string> = { 0: '$0.00', 150: '$0.015', 200: '$0.02', 300: '$0.03', 1000000: '$100.00' };
     await expect(page.locator('#resultAmount')).toHaveText(prizes[payout]);
-    if (payout === 105) await expect(page.locator('#balance')).toHaveText('$1,000.0005');
+    if (payout === 150) await expect(page.locator('#balance')).toHaveText('$1,000.005');
     expect(calls.filter(p => p === '/wallet/play')).toHaveLength(1);
     expect(calls.filter(p => p === '/wallet/end-round')).toHaveLength(payout ? 1 : 0);
     expect(errors).toEqual([]);
@@ -156,46 +156,46 @@ test('a predetermined round auto-collects once despite input and speed changes',
 });
 
 test('Stake reload resumes a committed play without another wallet debit', async ({ page }) => {
-  const calls = await fixture(page, 110, 'USD', {}, true);
+  const calls = await fixture(page, 150, 'USD', {}, true);
   await page.clock.install(); await page.goto(launch);
   await expect(page.locator('#primaryBtn')).toBeEnabled();
-  await page.locator('#targetSelect').selectOption('target_110');
+  await page.locator('#targetSelect').selectOption('target_150');
   await page.locator('#primaryBtn').click();
   await expect(page.locator('#bannerTitle')).toHaveText('Unable to continue');
   await page.evaluate(() => localStorage.setItem('eb_stake_target', 'target_500'));
   await page.reload();
   await expect(page.locator('#primaryLabel')).toHaveText('RESUME');
-  await expect(page.locator('#targetSelect')).toHaveValue('target_110');
+  await expect(page.locator('#targetSelect')).toHaveValue('target_150');
   await expect(page.locator('#targetSelect')).toBeDisabled();
   await page.locator('#primaryBtn').click(); await complete(page);
-  await expect(page.locator('#resultAmount')).toHaveText('$0.011');
+  await expect(page.locator('#resultAmount')).toHaveText('$0.015');
   expect(calls.filter(p => p === '/wallet/play')).toHaveLength(1);
   expect(calls.filter(p => p === '/wallet/end-round')).toHaveLength(1);
 });
 
 test('Stake replay loads without auth, replays twice and never enables betting', async ({ page }) => {
-  const book = bookFor(110), paths: string[] = [];
+  const book = bookFor(150), paths: string[] = [];
   await page.route('https://rgs.example.test/**', async route => {
     const request = route.request(); paths.push(new URL(request.url()).pathname);
     expect(request.method()).toBe('GET'); expect(request.postData()).toBeNull();
-    await route.fulfill({ json: { payoutMultiplier: 1.1, costMultiplier: 1, state: book.events }, headers: { 'access-control-allow-origin': '*' } });
+    await route.fulfill({ json: { payoutMultiplier: 1.5, costMultiplier: 1, state: book.events }, headers: { 'access-control-allow-origin': '*' } });
   });
   await page.clock.install(); await page.setViewportSize({ width: 480, height: 320 });
-  await page.goto('/stake/?replay=true&rgs_url=rgs.example.test&game=example&version=1&mode=target_110&event=2049&amount=10000&currency=XSC&social=true');
+  await page.goto('/stake/?replay=true&rgs_url=rgs.example.test&game=example&version=1&mode=target_150&event=2049&amount=10000&currency=XSC&social=true');
   await expect(page.locator('#primaryLabel')).toHaveText('PLAY REPLAY');
   await expect(page.locator('#targetSelect')).toBeHidden();
-  await expect(page.locator('#targetHint')).toHaveText('Recorded target: 1.1×');
+  await expect(page.locator('#targetHint')).toHaveText('Recorded target: 1.5×');
   await expect(page.locator('#betSelect')).toBeHidden(); await expect(page.locator('#balanceBox')).toBeHidden();
   await page.locator('#primaryBtn').click(); await complete(page);
-  await expect(page.locator('#resultAmount')).toHaveText('0.011 SC');
+  await expect(page.locator('#resultAmount')).toHaveText('0.015 SC');
   await expect(page.locator('#primaryLabel')).toHaveText('PLAY AGAIN');
   await page.locator('#primaryBtn').click(); await complete(page);
-  expect(paths).toEqual(['/bet/replay/example/1/target_110/2049']);
+  expect(paths).toEqual(['/bet/replay/example/1/target_150/2049']);
   await page.screenshot({ path: 'test-results/stake-replay.png' });
 });
 
 test('Stake social and jurisdiction flags control wording, speed and keyboard input', async ({ page }) => {
-  const calls = await fixture(page, 105, 'XGC', { socialCasino: true, disabledTurbo: true, disabledSpacebar: true, displaySessionTimer: true, displayNetPosition: true, minimumRoundDuration: 3 });
+  const calls = await fixture(page, 150, 'XGC', { socialCasino: true, disabledTurbo: true, disabledSpacebar: true, displaySessionTimer: true, displayNetPosition: true, minimumRoundDuration: 3 });
   await page.clock.install(); await page.setViewportSize({ width: 390, height: 844 }); await page.goto(launch);
   await expect(page.locator('#primaryBtn')).toBeEnabled();
   await page.keyboard.press('Space'); expect(calls.filter(p => p === '/wallet/play')).toHaveLength(0);
@@ -227,12 +227,12 @@ test('production upload works under a URL prefix and requires a real RGS launch'
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', request => { if (request.url().includes('/stake-local/')) localRequests.push(request.url()); });
   await productionBundle(page);
-  const calls = await fixture(page, 105);
+  const calls = await fixture(page, 150);
   await page.clock.install(); await page.goto('/upload/?sessionID=browser-test&rgs_url=rgs.example.test');
   await expect(page.locator('#primaryBtn')).toBeEnabled();
-  await page.locator('#targetSelect').selectOption('target_105');
+  await page.locator('#targetSelect').selectOption('target_150');
   await page.locator('#primaryBtn').click(); await complete(page);
-  await expect(page.locator('#resultAmount')).toHaveText('$0.0105');
+  await expect(page.locator('#resultAmount')).toHaveText('$0.015');
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(1);
   await page.goto('/upload/');
   await expect(page.locator('#bannerSub')).toHaveText('Launch this game from your casino.');
@@ -254,26 +254,88 @@ test('an unavailable production replay shows an error without authenticating or 
 });
 
 test('lost settlement response reloads the credited balance without settling twice', async ({ page }) => {
-  const calls = await fixture(page, 105, 'USD', {}, 'end');
+  const calls = await fixture(page, 150, 'USD', {}, 'end');
   await page.clock.install(); await page.goto(launch);
   await expect(page.locator('#primaryBtn')).toBeEnabled();
-  await page.locator('#betSelect').selectOption('1000000'); await page.locator('#targetSelect').selectOption('target_105'); await page.locator('#primaryBtn').click();
+  await page.locator('#betSelect').selectOption('1000000'); await page.locator('#targetSelect').selectOption('target_150'); await page.locator('#primaryBtn').click();
   await expect.poll(async () => { await page.clock.fastForward(1000); return page.locator('#bannerTitle').textContent(); }, { intervals: [75] }).toBe('Unable to continue');
   await page.reload();
   await expect(page.locator('#primaryBtn')).toBeEnabled();
-  await expect(page.locator('#balance')).toHaveText('$1,000.05');
+  await expect(page.locator('#balance')).toHaveText('$1,000.50');
   expect(calls.filter(path => path === '/wallet/play')).toHaveLength(1);
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(1);
 });
 
 test('operator minimum round duration keeps play disabled after the animation', async ({ page }) => {
-  const calls = await fixture(page, 105, 'USD', { minimumRoundDuration: 30 });
+  const calls = await fixture(page, 150, 'USD', { minimumRoundDuration: 30 });
   await page.clock.install(); await page.goto(launch);
-  await expect(page.locator('#primaryBtn')).toBeEnabled(); await page.locator('#targetSelect').selectOption('target_105'); await page.locator('#primaryBtn').click();
-  await expect.poll(async () => { await page.clock.fastForward(1000); return page.locator('#resultAmount').textContent(); }, { intervals: [75] }).toBe('$0.0105');
+  await expect(page.locator('#primaryBtn')).toBeEnabled(); await page.locator('#targetSelect').selectOption('target_150'); await page.locator('#primaryBtn').click();
+  await expect.poll(async () => { await page.clock.fastForward(1000); return page.locator('#resultAmount').textContent(); }, { intervals: [75] }).toBe('$0.015');
   await page.clock.fastForward(10000);
   await expect(page.locator('#primaryBtn')).toBeDisabled();
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(0);
   await page.clock.fastForward(30000); await complete(page);
   expect(calls.filter(path => path === '/wallet/end-round')).toHaveLength(1);
+});
+
+test('Space plays like the Play button even after another control was clicked, but not inside a window', async ({ page }) => {
+  const calls = await fixture(page, 0);
+  await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  const plays = () => calls.filter(path => path === '/wallet/play').length;
+  await page.locator('#betInc').click(); await expect(page.locator('#betSelect')).toHaveValue('20000');
+  await page.keyboard.press('Space'); await complete(page);
+  expect(plays()).toBe(1); await expect(page.locator('#betSelect')).toHaveValue('20000');
+  await page.locator('#targetSelect').selectOption('target_200'); await page.keyboard.press('Space'); await complete(page);
+  expect(plays()).toBe(2);
+  await page.locator('#infoBtn').click(); await page.keyboard.press('Space'); await page.clock.fastForward(1000);
+  expect(plays()).toBe(2);
+});
+
+test('a play the balance cannot cover is explained and never sent', async ({ page }) => {
+  const calls = await fixture(page, 200, 'USD', {}, false, 200, 5000);
+  await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primarySub')).toHaveText('Balance too low');
+  await expect(page.locator('#primaryBtn')).toBeDisabled();
+  await page.keyboard.press('Space'); await page.clock.fastForward(500);
+  await expect(page.locator('#bannerTitle')).toHaveText('Balance too low');
+  await expect(page.locator('#primaryLabel')).toHaveText('PLAY');
+  expect(calls.filter(path => path === '/wallet/play')).toHaveLength(0);
+});
+
+test('popout S (400x225) keeps the scene and every main control visible', async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 400, height: 225 }); await page.clock.install(); await page.goto(launch);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  expect((await box('#scene')).height).toBeGreaterThanOrEqual(90);
+  for (const selector of ['#primaryBtn', '#betDec', '#betInc', '#betSelect', '#targetSelect', '#infoBtn', '#settingsBtn', '#fairPill', '#balance']) {
+    const b = await box(selector);
+    expect(b.y >= 0 && b.y + b.height <= 225 && b.x >= 0 && b.x + b.width <= 400, selector).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('#primaryBtn').click(); await complete(page);
+  await page.screenshot({ path: 'test-results/stake-popout-s.png' });
+});
+
+test('social play never draws a "$" on the scene', async ({ page }) => {
+  await page.addInitScript(() => {
+    const drawn: string[] = ((window as unknown as { drawn: string[] }).drawn = []);
+    for (const name of ['fillText', 'strokeText'] as const) {
+      const original = CanvasRenderingContext2D.prototype[name];
+      CanvasRenderingContext2D.prototype[name] = function (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) {
+        drawn.push(String(text)); return original.call(this, text, x, y, maxWidth);
+      };
+    }
+  });
+  await fixture(page, 200, 'XSC');
+  await page.clock.install(); await page.goto(`${launch}&social=true`);
+  await expect(page.locator('#primaryBtn')).toBeEnabled();
+  await page.locator('#primaryBtn').click(); await complete(page);
+  await expect(page.locator('#resultAmount')).toHaveText('0.02 SC');
+  const drawn = await page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  expect(drawn.length).toBeGreaterThan(0);
+  expect(drawn.filter(text => text.includes('$'))).toEqual([]);
+  const controls = await page.locator('#controlsTable th').allTextContents();
+  for (const control of ['Play', 'Space bar', '− / +', 'Amount menu', 'Quick amounts', 'Target menu', '?', '☰ Menu', 'Prize table', 'Recent rounds']) expect(controls).toContain(control);
 });
