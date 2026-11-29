@@ -2,7 +2,31 @@
 
 Local validation does not establish platform approval.
 
-## Engine self-check fixes
+## Collect Heist redesign
+
+Validated on 2026-11-29 after the redesign that answers Engine's review feedback ("Simple Burst", art, animation and bet bar).
+
+- `npm test`: **22 passing tests**:
+  - both modes regenerate reproducibly at exactly 96.5% RTP, with a reachable 5,000× and no gaps in win sizes;
+  - every Studio limit and all six risk checks pass;
+  - the prize table, hit rate, Free Heists rate and bonus-return chance match the library;
+  - tampered rounds of every kind are rejected;
+  - the local RGS debits Free Heists at 100×;
+  - Engine's documented replies are read.
+- `npm run build:stake` and `npm run build` pass. Upload: 5 math files and 21 frontend files.
+- Browser suite: **29 passing scenarios** (8 original, 21 Stake):
+  - exact prizes and single settlement for a loss, a small win, a big win, a Free Heists trigger and the max win;
+  - the Free Heists confirmation (Cancel sends nothing; Space never starts it);
+  - a wrong-mode result is rejected;
+  - checkpoints, and resume with the round's amount;
+  - replays of both modes, including a Free Heists replay showing the real total;
+  - social wording with jurisdiction flags (buy feature, turbo and Space disabled);
+  - the production bundle, lost play and settlement responses, and minimum round duration;
+  - the Space bar, low balance, the 400×225 popout and no "$" drawn in social play.
+- The review harness played the production upload against a mock RGS serving the real books at 1024×576, 400×225, 800×450 and 425×812 (touch). Every control was visible, nothing scrolled, and rounds of both modes settled with the expected prizes.
+- Pacing: typical Free Heists rounds take about 65–77 s at normal speed (95% within about 2 min); the rare max-win rounds take about 2.5–3 min. Turbo cuts these to roughly a third.
+
+## Engine self-check fixes (pick-a-target version)
 
 Validated on 2026-11-28 after reviewing the game against Engine's self-check prompt (see the [submission guide](stake-readiness.md#engine-self-check)).
 

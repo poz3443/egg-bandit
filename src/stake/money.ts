@@ -1,5 +1,5 @@
 import type { Configuration } from './rgs.js';
-import { MODE } from './math/config.js';
+import { costOf, MODE } from './math/config.js';
 export function prizeUnits(amount: number, multiplierHundredths: number): number {
   if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(multiplierHundredths) || multiplierHundredths < 0) throw new Error('Invalid prize.');
   const value = BigInt(amount) * BigInt(multiplierHundredths) / 100n;
@@ -33,7 +33,7 @@ export function betLimits(config: Configuration, mode = MODE) {
   const max = Math.min(config.maxBet, config.gameModes?.[mode]?.maxBet ?? config.maxBet);
   const min = Math.ceil(config.minBet / config.stepBet) * config.stepBet;
   if (min > max) throw new Error('No play amounts are available.');
-  if (config.gameModes && (!config.gameModes[mode] || config.gameModes[mode].costMultiplier !== 1)) throw new Error('This target requires a published mode at a 1x cost.');
+  if (config.gameModes && (!config.gameModes[mode] || config.gameModes[mode].costMultiplier !== costOf(mode))) throw new Error('This mode is not published at its expected cost.');
   return { min, max, step: config.stepBet };
 }
 export function betLevels(config: Configuration, mode = MODE): number[] {
