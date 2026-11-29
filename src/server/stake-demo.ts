@@ -4,7 +4,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { generateLibrary, type WeightedBook } from '../stake/math/generate.js';
-import { TARGETS, targetWeights } from '../stake/math/config.js';
+import { MODES, costOf } from '../stake/math/config.js';
 import { prizeUnits } from '../stake/money.js';
 import type { Round } from '../stake/rgs.js';
 import { GameError } from './engine.js';
@@ -17,7 +17,7 @@ export async function registerStakeDemo(app: FastifyInstance, database: string) 
   interface Session { balance: number; round: Round | null; authenticated: boolean }
   const config = { minBet: 10000, maxBet: 100000000, stepBet: 10000, defaultBetLevel: 5000000,
     betLevels: [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000, 10000000, 25000000, 50000000, 100000000],
-    gameModes: Object.fromEntries(TARGETS.map(target => [target.mode, { costMultiplier: 1, maxBet: 100000000 }])), jurisdiction: { socialCasino: false } };
+    gameModes: Object.fromEntries(MODES.map(({ mode, cost }) => [mode, { costMultiplier: cost, maxBet: 100000000 }])), jurisdiction: { socialCasino: false } };
   const balanceOf = (session: Session) => ({ amount: session.balance, currency: 'USD' });
   const read = (sessionID: string): Session => {
     const row = db.prepare('SELECT state FROM stake_sessions WHERE id = ?').get(sessionID);
@@ -51,13 +51,14 @@ export async function registerStakeDemo(app: FastifyInstance, database: string) 
         } else if (endpoint === 'wallet/play') {
           const amount = body.amount;
           const mode = body.mode;
-          if (session.round?.active || !amount || !mode || !TARGETS.some(target => target.mode === mode) || amount < config.minBet || amount > config.maxBet || amount % config.stepBet || amount > session.balance) throw new GameError('Invalid play or active round.', 400);
+          if (session.round?.active || !amount || !mode || !MODES.some(item => item.mode === mode) || amount < config.minBet || amount > config.maxBet || amount % config.stepBet || amount * costOf(mode) > session.balance) throw new GameError('Invalid play or active round.', 400);
           let library = libraries.get(mode);
           if (!library) { library = generateLibrary(mode); libraries.set(mode, library); }
-          let pick = randomInt(targetWeights(mode).total);
+          const totalWeight = library.reduce((sum, item) => sum + item.weight, 0);
+          let pick = randomInt(totalWeight);
           const selected = library.find(item => { pick -= item.weight; return pick < 0; })!;
           const payout = prizeUnits(amount, selected.book.payoutMultiplier);
-          session.balance -= amount;
+          session.balance -= amount * costOf(mode);
           session.round = { active: payout > 0, betID: randomBytes(12).toString('hex'), amount, payout,
             payoutMultiplier: selected.book.payoutMultiplier / 100, state: selected.book.events, mode, event: '0' };
           result = { balance: balanceOf(session), round: session.round };

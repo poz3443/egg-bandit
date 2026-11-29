@@ -4,143 +4,156 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Egg Bandit</title>
-<meta name="theme-color" content="#1b1c1d" />
+<meta name="theme-color" content="#2b1c13" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-<link rel="stylesheet" href="../src/client/styles.css" />
 <link rel="stylesheet" href="../src/stake/client/stake.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M9.2 9.1a3 3 0 0 1 5.7 1.1c0 2-3 2.4-3 4.3" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="11.9" cy="18.4" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h6l-1.5 8 8.5-11h-6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-egg" viewBox="0 0 24 30"><path d="M12 2C18.5 2 22 12 22 18.5a10 10 0 0 1-20 0C2 12 5.5 2 12 2z"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 10h16M10 10v10" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  </svg>
 
-  <div class="game-shell">
-    <header class="hud-top" id="hudTop">
-      <div class="bar">
-        <div class="logo"><span class="logo-egg" aria-hidden="true"></span><span class="logo-text"><span class="l1">EGG</span> BANDIT</span></div>
-        <div class="spacer"></div>
-        <button class="howbtn" id="infoBtn" aria-label="How to play"><span class="q">?</span><span class="howtxt">How to play?</span></button>
-        <div class="balance" id="balanceBox"><span class="k">Balance</span><span class="v" id="balance">—</span></div>
-        <button class="iconbtn" id="settingsBtn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="game" id="game">
+    <header class="topbar">
+      <div class="brand" aria-label="Egg Bandit"><span class="brand-egg" aria-hidden="true"></span><span class="brand-text"><span class="egg-word">EGG</span> BANDIT</span></div>
+      <div class="top-right">
+        <div class="balance-chip" id="balanceBox"><span class="chip-label">Balance</span><span class="chip-value" id="balance">—</span></div>
+        <button class="icon-btn" id="soundBtn" aria-label="Sound" aria-pressed="true"><svg><use href="#i-sound"/></svg></button>
+        <button class="icon-btn" id="infoBtn" aria-label="How to play"><svg><use href="#i-help"/></svg></button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
       </div>
-      <div class="subbar">
-        <div class="history" id="history" aria-label="Recent rounds"></div>
-        <span class="rtp-tag">RTP <span data-rtp>96.5%</span></span>
-        <button class="fair-pill" id="fairPill" title="Prize table"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fp-long">Prize table</span><span class="fp-short">Prizes</span></button>
-      </div>
-      <div id="sessionMetrics" hidden></div>
     </header>
+
     <main class="stage" id="stage">
       <canvas id="scene" aria-label="A caveman bandit sneaks eggs out from under a sleeping dinosaur"></canvas>
-      <div class="banner" id="winBanner" role="status" aria-live="polite"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
-    </main>
-    <footer class="hud-bottom" id="hudBottom">
-      <div class="betpanel">
-        <div class="betctl">
-          <div class="amount">
-            <button class="step" id="betDec" aria-label="Lower play amount">−</button>
-            <select class="v" id="betSelect" aria-label="Play amount" disabled></select>
-            <button class="step" id="betInc" aria-label="Raise play amount">+</button>
-          </div>
-          <div class="quick" id="quickBets" aria-label="Quick amounts"></div>
+      <div class="hud" id="hud" aria-live="polite">
+        <div class="sticker sack-panel" id="sackPanel"><span class="sticker-label">Sack</span><span class="sack-value" id="sackValue">0×</span><span class="mult-badge" id="multBadge">×1</span></div>
+        <div class="sticker golden-track" id="goldenTrack" aria-label="Golden eggs toward Free Heists">
+          <svg class="gslot" viewBox="0 0 24 30"><use href="#i-egg"/></svg><svg class="gslot" viewBox="0 0 24 30"><use href="#i-egg"/></svg><svg class="gslot" viewBox="0 0 24 30"><use href="#i-egg"/></svg>
         </div>
-
-        <button class="primary is-start" id="primaryBtn" disabled>
-          <span class="pl" id="primaryLabel">LOADING</span>
-          <span class="ps" id="primarySub">Please wait</span>
-        </button>
-
-        <div class="auto stake-result">
-          <div class="target-control"><label for="targetSelect" id="targetLabel">Auto collect at</label><select id="targetSelect" aria-describedby="targetHint" disabled></select></div>
-          <small id="targetHint">Choose your target before Play</small>
-          <div class="last-prize"><span class="result-label">Last prize</span> <strong id="resultAmount">—</strong></div>
-          <small id="sessionStatus" role="status"></small>
-        </div>
+        <div class="sticker heist-panel" id="heistPanel" hidden><span class="sticker-label">Free heist</span><span class="heist-count"><b id="heistNo">1</b>/<b id="heistOf">8</b></span><span class="mult-badge sticky" id="stickyMult">×1</span></div>
       </div>
+      <div class="side-tags"><span class="rtp-tag">RTP <span data-rtp>96.5%</span></span><button class="tag-btn" id="fairPill"><svg><use href="#i-table"/></svg>Prize table</button></div>
+      <div class="total-win" id="totalWin" hidden><span class="sticker-label">Total win</span><span id="totalWinValue">0</span></div>
+      <div class="toast" id="toast" hidden></div>
+      <div class="overlay" id="bigWin" hidden><div class="burst" aria-hidden="true"></div><div class="big-title" id="bigWinTitle">BIG WIN</div><div class="big-amount" id="bigWinAmount">0</div></div>
+      <div class="overlay bonus-intro" id="bonusIntro" hidden><div class="big-title">FREE HEISTS</div><div class="intro-sub" id="bonusIntroSub">8 heists · sticky multiplier</div></div>
+      <div class="banner" id="winBanner" role="status" aria-live="polite"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
+      <div id="sessionMetrics" hidden></div>
+    </main>
+
+    <footer class="betbar" id="betbar">
+      <div class="amount-control">
+        <button class="round-btn" id="betDec" aria-label="Lower play amount"><svg><use href="#i-minus"/></svg></button>
+        <button class="amount-display" id="amountBtn" aria-haspopup="dialog" aria-label="Choose play amount"><span class="chip-label">Play amount</span><span class="amount-value" id="amountValue">—</span></button>
+        <button class="round-btn" id="betInc" aria-label="Raise play amount"><svg><use href="#i-plus"/></svg></button>
+      </div>
+      <button class="play-btn" id="primaryBtn" disabled><span class="play-label" id="primaryLabel">LOADING</span><span class="play-sub" id="primarySub">Please wait</span></button>
+      <div class="side-controls">
+        <button class="bonus-btn" id="bonusBtn" disabled><svg class="bonus-egg" viewBox="0 0 24 30"><use href="#i-egg"/></svg><span><b>Free Heists</b><small id="bonusCost">100×</small></span></button>
+        <button class="round-btn turbo-btn" id="turboBtn" aria-label="Game speed" aria-pressed="false"><svg><use href="#i-bolt"/></svg></button>
+      </div>
+      <div class="win-readout"><span class="chip-label">Last win</span><strong id="resultAmount">—</strong><small id="sessionStatus" role="status"></small></div>
     </footer>
-    <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-      <div class="modal-card">
-        <button class="iconbtn close" id="infoClose" aria-label="Close">✕</button>
-        <h2 id="infoTitle">How to play</h2>
-        <ul class="rules">
-          <li>
-            <svg viewBox="0 0 42 42" aria-hidden="true"><ellipse cx="21" cy="23" rx="13" ry="16" fill="#f6ecda" stroke="#221710" stroke-width="2"/><rect x="5" y="16" width="32" height="8" rx="4" fill="#221710"/><circle cx="16" cy="20" r="2.2" fill="#fff"/><circle cx="26" cy="20" r="2.2" fill="#fff"/></svg>
-            <span>Choose your play amount and <b>collection target</b>, then press <b>Play</b>. Your target locks for that round.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#f2c23a" stroke="#221710" stroke-width="2"/><circle cx="21" cy="21" r="11" fill="none" stroke="#c98a12" stroke-width="2.5"/><path d="M24.5 16.5c-.8-1-2-1.5-3.5-1.5-2 0-3.4 1-3.4 2.6 0 3.6 7 1.8 7 5.4 0 1.7-1.5 2.8-3.6 2.8-1.6 0-2.9-.6-3.7-1.7M21 13v2m0 11v2.5" fill="none" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>The bandit catches eggs until he reaches your target or gets caught. Reaching your target automatically collects your play amount multiplied by that target. For example, a 2× target returns 2× your amount on a win.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15" fill="#d6f0ff" stroke="#221710" stroke-width="2"/><path d="M13 16a9 9 0 0 1 7-5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M27 29l4 4M31 27l3 1M29 31l1 3" stroke="#221710" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>If the bubble pops before your target, the round returns 0×. The result is fixed when you press Play. You cannot change the target or collect early during the round.</span>
-          </li>
-        </ul>
-        <div class="tiers" aria-label="Egg types">
-          <div class="tier normal"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f6ecda" stroke="#221710" stroke-width="1.8"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff" transform="rotate(-25 10.5 13)"/></svg><b>Normal</b><span>×1.05–×1.14<br />Multiplier boost</span></div>
-          <div class="tier blue"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#4a86e0" stroke="#221710" stroke-width="1.8"/><circle cx="19" cy="24" r="2" fill="#d8e8ff"/><circle cx="12" cy="28" r="1.6" fill="#d8e8ff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#bcd7ff" transform="rotate(-25 10.5 13)"/></svg><b>Blue</b><span>×1.22–×1.60<br />Multiplier boost</span></div>
-          <div class="tier golden"><svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C23 3 27 15 27 23a12 12 0 0 1-24 0C3 15 7 3 15 3z" fill="#f2c23a" stroke="#221710" stroke-width="1.8"/><path d="M21 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/><ellipse cx="10.5" cy="13" rx="3" ry="4.5" fill="#fff4b0" transform="rotate(-25 10.5 13)"/></svg><b>Golden</b><span>×1.90–×4.00<br />Multiplier boost</span></div>
-        </div>
-        <button class="gotit" id="infoOk">Got it</button>
-        <p class="fine">Every target costs 1× your selected amount. Intermediate multipliers are provisional: only reaching your target awards a prize. Rounds are independent; previous results do not change the next round.</p><p class="fine">Theoretical RTP for every target: <span data-rtp>96.5%</span>. Selected target and maximum prize: <span data-target>2×</span>. Available targets range from 1.5× to 10,000×. Higher targets are reached less often; see the prize table for each target’s chance. RTP is a long-run average, not a promise for a session.</p><h3>Controls</h3>
-        <table class="how-table" id="controlsTable"><tbody>
-          <tr><th>Play</th><td>Starts one round at the selected amount and target. During a round it shows Playing, Collecting and Finishing. It shows Resume after a reload with an unfinished round, Play replay and Play again in a replay, and Reload if the connection fails.</td></tr>
-          <tr><th>Space bar</th><td>Same as Play, when enabled.</td></tr>
-          <tr><th>− / +</th><td>Lower or raise the play amount by one step.</td></tr>
-          <tr><th>Amount menu</th><td>Choose any available play amount.</td></tr>
-          <tr><th>Quick amounts</th><td>Pick a preset play amount. Hidden on very small screens.</td></tr>
-          <tr><th>Target menu</th><td>Choose the multiplier to collect at before Play. It locks during a round.</td></tr>
-          <tr><th>?</th><td>Opens these rules.</td></tr>
-          <tr><th>☰ Menu</th><td>Sound, music, screen shake, game speed, game info and the prize table.</td></tr>
-          <tr><th>Prize table</th><td>Every target’s prize and its chance of being reached.</td></tr>
-          <tr><th>Recent rounds</th><td>Your latest results, newest first. Select one to open the prize table.</td></tr>
-          <tr><th>✕, Done, Got it, Esc</th><td>Close the open window.</td></tr>
-        </tbody></table>
-        <p class="fine">Speed and sound settings never change results. There is no autoplay.</p>
-        <h3>Game operation</h3>
-        <p class="fine" id="gameDisclaimer">In case of malfunction, all plays and prizes are void. Keep a stable internet connection; after disconnecting, reload to finish any incomplete round. RTP is calculated over many plays. The scene is an illustration, not a physical device. Prizes are settled from the remote game server’s response; browser animations cannot change them. TM and © 2026 Egg Bandit. All rights reserved.</p>
+
+    <div class="popover" id="amountPicker" role="dialog" aria-label="Play amounts" hidden><div class="picker-title">Play amount</div><div class="picker-grid" id="amountGrid"></div></div>
+
+    <div class="modal" id="buyModal" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+      <div class="card buy-card">
+        <svg class="buy-egg" viewBox="0 0 24 30" aria-hidden="true"><use href="#i-egg"/></svg>
+        <h2 id="buyTitle">Free Heists</h2>
+        <p class="buy-what">Start 8 Free Heists right away, with a sticky sack multiplier.</p>
+        <div class="buy-price"><span class="chip-label">Total for this round</span><strong id="buyPrice">—</strong><small id="buyDetail">100× the play amount</small></div>
+        <p class="fine" id="buyNote">Theoretical RTP <span data-rtp>96.5%</span>. Maximum win 5,000× the play amount.</p>
+        <div class="modal-actions"><button class="btn secondary" id="buyCancel">Cancel</button><button class="btn primary" id="buyConfirm">Start Free Heists</button></div>
       </div>
     </div>
+
+    <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="card">
+        <button class="icon-btn close" id="infoClose" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+        <h2 id="infoTitle">How to play</h2>
+        <ol class="steps">
+          <li><b>Press Play.</b> The bandit sneaks up to the sleeping dino and grabs eggs into his sack, one at a time.</li>
+          <li><b>Every egg adds to the sack.</b> Prize eggs add their value; multiplier eggs raise the sack multiplier, which starts at ×1.</li>
+          <li><b>When the snot bubble pops,</b> the dino wakes and the bandit escapes. You win the sack: the egg values added up, times the sack multiplier. If it pops before the first egg, the round wins nothing.</li>
+          <li><b>3 golden eggs in one heist</b> start <b>Free Heists</b>.</li>
+        </ol>
+        <h3>Eggs</h3>
+        <table class="pay-table"><tbody>
+          <tr><th><svg class="egg-ico normal" viewBox="0 0 24 30"><use href="#i-egg"/></svg>Normal</th><td>0.1× · 0.2× · 0.3× · 0.5× · 1×</td></tr>
+          <tr><th><svg class="egg-ico blue" viewBox="0 0 24 30"><use href="#i-egg"/></svg>Blue</th><td>0.5× · 1× · 2× · 5×</td></tr>
+          <tr><th><svg class="egg-ico mult" viewBox="0 0 24 30"><use href="#i-egg"/></svg>Multiplier</th><td>Adds +1, +2 or +3 to the sack multiplier</td></tr>
+          <tr><th><svg class="egg-ico golden" viewBox="0 0 24 30"><use href="#i-egg"/></svg>Golden</th><td>0.5×, and counts toward Free Heists (+1 heist during Free Heists)</td></tr>
+        </tbody></table>
+        <p class="fine">Values are multiples of the play amount. Example: 0.5× + 1× + 2× with a ×3 sack multiplier wins 10.5× the play amount.</p>
+        <h3>Free Heists</h3>
+        <p class="fine">8 heists at night while the dino sleeps more deeply. The sack multiplier is <b>sticky</b>: it starts at ×1 and keeps every multiplier egg for the rest of Free Heists. Each heist wins its sack times the sticky multiplier. Every golden egg adds one more heist, up to 20 in total. Free Heists can also be started directly from the Free Heists button for 100× the play amount; a confirmation shows the total first.</p>
+        <h3>Prizes</h3>
+        <p class="fine">Theoretical RTP: <span data-rtp>96.5%</span> for normal play and <span data-rtp>96.5%</span> for Free Heists started from the button. Maximum win: 5,000× the play amount in either case; a round ends as soon as it reaches the maximum. About 1 in <span data-hit-odds>3</span> normal rounds wins something, and Free Heists start about once every <span data-free-odds>290</span> normal rounds. RTP is a long-run average, not a promise for a session. Rounds are independent: previous results never change the next round.</p>
+        <h3>Controls</h3>
+        <table class="pay-table controls" id="controlsTable"><tbody>
+          <tr><th>Play</th><td>Starts one round at the selected play amount. During a round it shows Playing, then Finishing. It shows Resume after a reload with an unfinished round, Play replay and Play again in a replay, and Reload if the connection fails.</td></tr>
+          <tr><th>Space bar</th><td>Same as Play, when enabled.</td></tr>
+          <tr><th>− / +</th><td>Lower or raise the play amount by one step.</td></tr>
+          <tr><th>Play amount</th><td>Opens every available play amount to choose from.</td></tr>
+          <tr><th>Free Heists</th><td>Starts Free Heists for 100× the play amount, after a confirmation that shows the total.</td></tr>
+          <tr><th>Lightning</th><td>Cycles the animation speed: normal, fast and turbo. Speed never changes results.</td></tr>
+          <tr><th>Speaker</th><td>Turns all game sound on or off.</td></tr>
+          <tr><th>?</th><td>Opens these rules.</td></tr>
+          <tr><th>Menu</th><td>Sound, music, screen shake, game speed, game info and the prize table.</td></tr>
+          <tr><th>Prize table</th><td>Every egg value and the chance of each win size.</td></tr>
+          <tr><th>Close, Done, Got it, Esc</th><td>Close the open window.</td></tr>
+        </tbody></table>
+        <p class="fine">There is no autoplay.</p>
+        <h3>Game operation</h3>
+        <p class="fine" id="gameDisclaimer">Malfunction voids all wins and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser. TM and © 2026 Engine.</p>
+        <button class="btn primary wide" id="infoOk">Got it</button>
+      </div>
+    </div>
+
+    <div class="modal" id="paytableModal" role="dialog" aria-modal="true" aria-labelledby="paytableTitle">
+      <div class="card">
+        <button class="icon-btn close" id="paytableClose" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+        <h2 id="paytableTitle">Prize table</h2>
+        <p class="fine">Chance of each total win in one normal round, as a multiple of the play amount. Free Heists started from the button win at least 100× the play amount about <span data-bonus-return>35%</span> of the time.</p>
+        <table class="pay-table" id="chanceTable"><thead><tr><th>Total win</th><th>Chance</th></tr></thead><tbody></tbody></table>
+        <p class="fine"><span data-rtp>96.5%</span> theoretical RTP · Maximum win 5,000× · Chances rounded for display</p>
+        <button class="btn primary wide" id="paytableDone">Done</button>
+      </div>
+    </div>
+
     <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-      <div class="modal-card settings-card">
-        <button class="iconbtn close" id="setClose" aria-label="Close">✕</button>
+      <div class="card">
+        <button class="icon-btn close" id="setClose" aria-label="Close"><svg><use href="#i-close"/></svg></button>
         <h2 id="setTitle">Settings</h2>
-        <div class="set-cols">
         <div class="set-list">
           <div class="set-row"><span>Sound<small>All game sounds</small></span><button class="toggle on" id="setSound" role="switch" aria-checked="true" aria-label="Sound"></button></div>
           <div class="set-row"><span>Music<small>The sneaky background tune</small></span><button class="toggle on" id="setMusic" role="switch" aria-checked="true" aria-label="Music"></button></div>
           <div class="set-row"><span>Screen shake<small>Wobble on big moments</small></span><button class="toggle on" id="setShake" role="switch" aria-checked="true" aria-label="Screen shake"></button></div>
           <div class="set-row"><span>Game speed<small id="speedHint">Animation speed only</small></span>
-            <div class="seg" role="group" aria-label="Game speed"><button data-speed="0" aria-pressed="false">Relaxed</button><button data-speed="1" aria-pressed="true">Fast</button><button data-speed="2" aria-pressed="false">Turbo</button></div>
+            <div class="seg" role="group" aria-label="Game speed"><button data-speed="0" aria-pressed="false">Normal</button><button data-speed="1" aria-pressed="true">Fast</button><button data-speed="2" aria-pressed="false">Turbo</button></div>
           </div>
         </div>
-        <section>
-        <h3>Game info</h3>
         <div class="facts">
-          <div class="fact"><b id="factMaxWin">2×</b><span>Target max prize</span></div>
+          <div class="fact"><b>5,000×</b><span>Maximum win</span></div>
           <div class="fact"><b id="factMinBet">—</b><span>Minimum amount</span></div>
           <div class="fact"><b id="factMaxBet">—</b><span>Maximum amount</span></div>
         </div>
-        <button class="fair-row" id="setFair"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2 20 5v6.1c0 5-3.4 9.4-8 10.8-4.6-1.4-8-5.8-8-10.8V5l8-2.8z"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Prize table</b><small>All available final prizes</small></span><span class="chev" aria-hidden="true">›</span></button>
-        </section>
-        </div>
-        <div class="modal-actions">
-          <button class="btn2" id="setRules">How to play</button>
-          
-        </div>
-        <button class="gotit" id="setDone">Done</button>
-        <p class="fine" id="sessionFacts">2× target · 1× cost · 96.5% RTP</p>
+        <div class="modal-actions"><button class="btn secondary" id="setRules">How to play</button><button class="btn secondary" id="setFair">Prize table</button></div>
+        <button class="btn primary wide" id="setDone">Done</button>
+        <p class="fine center" id="sessionFacts"><span data-rtp>96.5%</span> RTP</p>
       </div>
     </div>
-
-    <div class="modal" id="paytableModal" role="dialog" aria-modal="true" aria-labelledby="paytableTitle">
-      <div class="modal-card">
-        <button class="iconbtn close" id="paytableClose" aria-label="Close">✕</button>
-        <h2 id="paytableTitle">Prize table</h2>
-        <p class="fine">Choose a target before Play. A winning round returns exactly that multiplier; a bust returns 0×. These are separate choices, each costing 1× your amount. Egg types show the progress toward your target, not separate prizes.</p>
-        <table class="how-table" id="prizeTable"><thead><tr><th>Target / prize</th><th>Reach target</th><th>Bust</th></tr></thead><tbody></tbody></table>
-        <p class="fine"><span data-rtp>96.5%</span> theoretical RTP for every target · Selected maximum <span data-target>2×</span> · Probabilities rounded for display</p>
-        <button class="gotit" id="paytableDone">Done</button>
-      </div>
-    </div>
-
   </div>
 
 <script type="module" src="../src/stake/client/main.ts"></script>

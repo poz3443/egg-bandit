@@ -29,9 +29,9 @@ SQLite transactions atomically save the session and the response receipt. Repeat
 
 The service is for demo credits and a single database deployment. Cookie expiration is 30 days; server-side session/receipt cleanup, backups, restore procedures and database growth limits need an operational policy before prolonged public hosting. There is no real-money payment integration or financial audit ledger. Database files contain sensitive seed state even though balances are virtual.
 
-## Stake preselected auto cash-out
+## Stake Collect Heist
 
-The production frontend connects directly to the HTTPS RGS host supplied in the launch URL. Stake owns authentication, wallet accounting and selection from the uploaded weighted books. No Node backend or client RNG determines a paid result. `src/stake/math/` generates one fixed-outcome library for each preselected target; `src/stake/events.ts` validates the returned sequence before presentation.
+The production frontend connects directly to the HTTPS RGS host supplied in the launch URL. Stake owns authentication, wallet accounting and selection from the uploaded weighted books. No Node backend or client RNG determines a paid result. `src/stake/math/` generates the weighted book library for each mode (`base` and the 100× `bonus`); `src/stake/events.ts` replays and validates the returned heist sequence before presentation. The Stake frontend has its own renderer fork (`src/stake/client/scene.js`), sound fork (`sound.js`), presentation driver (`presentation.ts`) and stylesheet, so the original game's renderer, audio and CSS stay identical to the prototype.
 
 ```mermaid
 sequenceDiagram
@@ -40,8 +40,8 @@ sequenceDiagram
     participant RGS
     Frontend->>RGS: authenticate(sessionID)
     RGS-->>Frontend: balance, limits, optional active round
-    Player->>Frontend: Choose target, then Play
-    Frontend->>RGS: play(amount, target_200)
+    Player->>Frontend: Play (or confirm Free Heists)
+    Frontend->>RGS: play(amount, base | bonus)
     RGS-->>Frontend: balance and predetermined event sequence
     loop Each event
         Frontend->>Frontend: Animate original scene
@@ -53,10 +53,10 @@ sequenceDiagram
     end
 ```
 
-The client allows one wallet request at a time. An uncertain play or settlement response stops further plays until re-authentication; it never retries a possibly committed debit. The selected target maps to a published `target_<hundredths>` mode and locks before the play request. A win pays that target exactly; a loss returns zero. On reload, an active round produces a Resume control and restores the target from its mode, overriding the current saved preference. Caught eggs before the checkpoint reconstruct the scene; the remaining sequence plays and then settles. The checkpoint is presentation progress only and cannot change a payout. Losing rounds already closed by the RGS skip settlement.
+The client allows one wallet request at a time. An uncertain play or settlement response stops further plays until re-authentication; it never retries a possibly committed debit. Play sends the `base` mode; the Free Heists button sends `bonus` only after a confirmation showing the total. On reload, an active round produces a Resume control and restores its own amount and mode. The events before the checkpoint rebuild the sack, multiplier, golden-egg count, heist number and night sky; the remaining sequence plays and then settles. The checkpoint is presentation progress only and cannot change a payout. Losing rounds already closed by the RGS skip settlement.
 
-Replay is a separate launch path using an unauthenticated GET to `/bet/replay/{game}/{version}/{mode}/{event}`. It uses the same event validator and animation player, hides wallet controls and cannot transition into betting. Production code contains no local-credit fallback. English is the fallback language. The selector says “Auto cash-out at” normally and “Auto collect at” in social mode.
+Replay is a separate launch path using an unauthenticated GET to `/bet/replay/{game}/{version}/{mode}/{event}`. It uses the same event validator and animation player, hides wallet controls and cannot transition into betting. Production code contains no local-credit fallback. English is the fallback language, and all player-facing text uses social-safe wording.
 
-During `npm run dev`, a SQLite-backed simulator provides `/stake-local/` endpoints. It samples exactly the generated library for the requested target, persists balances/active rounds/checkpoints transactionally and rejects a second settlement. The development server explicitly enables it; `npm start` does not. It is a development aid, not a production RGS or casino wallet.
+During `npm run dev`, a SQLite-backed simulator provides `/stake-local/` endpoints. It samples exactly the generated library for the requested mode, debits the mode's cost, persists balances/active rounds/checkpoints transactionally and rejects a second settlement. The development server explicitly enables it; `npm start` does not. It is a development aid, not a production RGS or casino wallet.
 
 `build:stake` emits only static frontend assets and math publication files. `check:stake` decompresses and validates all books, compares every payout to its lookup weight row, proves the exact distribution/RTP, checks frontend assets for demo/server leaks, and writes a file hash manifest. Publication and live RGS approval remain external steps.

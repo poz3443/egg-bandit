@@ -1,58 +1,61 @@
-# Preselected auto cash-out math
+# Collect Heist math
 
-Version: `egg-bandit-target-v3`. Each target is a separate published RGS mode at a 1× cost. The player chooses a target before Play; that choice is part of the play request and cannot change during the round. The default is 2× (`target_200`).
+Version: `egg-bandit-heist-v1`. It replaces the earlier pick-a-target versions (`egg-bandit-target-v2`/`v3`), which Engine's review rejected as a "Simple Burst" game. Do not mix these files with an earlier version or overwrite an already published version.
 
-## Targets and outcomes
+## How a round works
 
-Supported targets: **1.5×, 2×, 3×, 5×, 10×, 20×, 50×, 100×, 250×, 1,000× and 10,000×**.
+Each round is a heist. The bandit grabs eggs into his sack one at a time until the dinosaur's snot bubble pops. When it pops, the bandit escapes with the sack and the round pays **the sum of the egg values × the sack multiplier**. If the bubble pops before the first egg, the round pays 0×. There are no player decisions during a round: no cash-out, gamble, continuation or autoplay. Every round is independent.
 
-Mode names encode the target in hundredths: `target_150` is 1.5×; `target_1000` is 10×. Each mode has exactly two possible final payouts: zero or its selected target. Payout is the total return, including the original play amount. For example, a $1 play at 2× returns either $0 or $2.
+| Egg | Effect |
+| --- | --- |
+| Normal | Adds 0.1×, 0.2×, 0.3×, 0.5× or 1× |
+| Blue | Adds 0.5×, 1×, 2× or 5× |
+| Multiplier | Adds +1, +2 or +3 to the sack multiplier (starts at ×1) |
+| Golden | Adds 0.5×; 3 in one base heist start Free Heists; during Free Heists each adds one heist |
 
-For a target `H` in hundredths and integer scale `W = 1,000,000`:
+**Free Heists**: 8 heists at night. The sack multiplier is sticky: it starts at ×1 and keeps every multiplier egg until Free Heists end. Each heist pays its sack × the sticky multiplier. Golden eggs add heists, up to 20. A round ends as soon as its total reaches the **5,000× win cap**.
 
-```text
-winning weight = 96.5 × W
-losing weight  = (H − 96.5) × W
-total weight   = H × W
-P(win)         = 96.5 / H
-RTP            = P(win) × (H / 100) = 0.965
-```
+All values are multiples of the play amount. All payouts are multiples of 0.1×, as Studio requires.
 
-Thus 2× wins with probability 48.25%, 5× with 19.3%, and 10× with 9.65%. The 10,000× target wins with probability 0.00965% (about 1 in 10,363 rounds at that target). Target probabilities are separate choices, not probabilities to sum across one round. The prize table shows win and bust probabilities for each choice. The generated `reports/stake-math.json` includes each mode’s exact weight total, distribution, standard deviation, replay examples and hashes.
+## Modes
 
-The validator uses BigInt arithmetic, not simulation estimates. API prizes use integer millionths and truncate fractions smaller than one API unit. Bet increments divisible by 100 produce exact awards for all published targets.
+| Mode | Cost | RTP | Wins | Max win | Free Heists |
+| --- | --- | --- | --- | --- | --- |
+| `base` | 1× | 96.50% | about 1 in 3.15 rounds | 5,000×, about 1 in 2,500,000 | about 1 in 290 rounds, about 35% of RTP |
+| `bonus` | 100× | 96.50% | every round | 5,000×, 1 in 25,000 | starts directly (confirmed bonus buy) |
 
-## Stake Studio upload limits
-
-Stake Engine Studio refuses math that breaks any of its submission limits. The official math SDK reproduces them in [`utils/rgs_verification.py`](https://github.com/StakeEngine/math-sdk/blob/main/utils/rgs_verification.py), and `studioIssues()` in `src/stake/math/validate.ts` applies the same rules during `npm run build:stake`:
-
-| Limit | Studio rule | This version |
-| --- | --- | --- |
-| RTP of every mode | 96.00%–96.70%, rounded to 4 decimals | exactly 96.50% |
-| Payout values | Multiples of 10 hundredths (0.1× steps) | 0 or the target; every target is a 0.1× step |
-| Standard deviation of each 1×-cost mode | At least 0.60 | 0.72 (1.5×) up to 98.2 (10,000×) |
-| Top win / mode cost | At most 1,000,000× / 50,000× | 10,000× / 1× |
-
-Version v2 failed three of these: 97% RTP, a 1.05× payout that is not a 0.1× step, and standard deviations of 0.28, 0.36 and 0.47 for the 1.05×, 1.1× and 1.2× targets. At 96.5% RTP a zero-or-target mode reaches the 0.60 floor only from about 1.34×, so 1.5× is the lowest target.
-
-Studio's risk checks are warnings, not rejections. Targets from 50× up return more than 0.9 of their RTP from wins of 40× or more, and the 10,000× target exceeds the standard deviation 60 and 10,000× tail measures. By the SDK's formula those two failed categories still allow the highest ($1,000) maximum base bet template.
-
-The approval page's reviewer guidance is applied by people, not upload checks. It asks for a non-zero win at least once in 20 rounds and warns that 90% non-paying rounds may be grounds for rejection. Every target from 10× up is below that because each mode pays only 0 or its target. Explain this to reviewers as the selected-target mechanic, or remove those targets if they object.
+Free Heists started from the button win at least their 100× about 35% of the time; the median is about 77×. The prize table shows the base mode's chance of each win size. A unit test checks the table, the hit rate and the Free Heists rate against the generated library.
 
 ## Event books
 
-Each mode has 2,048 zero-prize animation variants and 256 winning variants: 2,304 books per mode and 25,344 across 11 modes. Each outcome’s integer mass is spread across its variants with weights differing by at most one. IDs start at 1 within each mode. Example event 1 is a loss; 2049 is a win, for every target mode.
+`src/stake/events.ts` defines the events in each book: `grab` (egg, value, multiplier add, running sack and multiplier, heist count during Free Heists), `wake` (heist win and running total), `cap` (win cap reached), `bonus` (Free Heists start), `heist` (next free heist and its sticky multiplier) and `finalWin`. `readEvents(state, mode)` replays a round and rejects anything that does not add up: unknown egg values, wrong running totals, grabs after the dino woke, Free Heists without 3 golden eggs, extra heists, wins past the cap or a final win that differs from the heists. The client runs it on every RGS result before animating or settling, and on every replay.
 
-The versioned SHA-256 generator makes reproducible animation variants. It does not select live outcomes. The RGS samples the weighted library of the selected mode. The local simulator uses cryptographic sampling from those same weights and books.
+## Library and weights
 
-Winning sequences reach the selected multiplier exactly on their final catch, then escape automatically. Losing sequences fail before banking the target. All intermediate caught multipliers are strictly below the target. A failed egg may have offered a boost through the target, but it never enters the basket. Egg ranges remain normal ×1.05–×1.14, blue ×1.22–×1.60 and golden ×1.90–×4.00.
+`src/stake/math/generate.ts` simulates rounds with a reproducible SHA-256-seeded generator (120,000 base and 15,000 bonus rounds) and merges identical rounds into weighted books. The published weights, not the simulation probabilities, decide live outcomes:
 
-`readEvents(state, target)` verifies the entire sequence before presentation or settlement: legal classes, boosts, continuity, final placement, no continuation after a failed catch or reached target, and a final payout of either zero or the target. The client also verifies the returned mode and wallet payout. A UI-only target cannot replace or alter an RGS result.
+- **Base**: extra weight on the 0× outcome brings the natural RTP down to exactly 96.5% while keeping the shape of the win distribution.
+- **Bonus**: an exponential tilt over the payouts brings it to exactly 96.5%.
+- **Rare wins**: separate groups of legal rounds make sure every win size up to the cap is reachable: the 5,000× max win (base 1 in 2,500,000; bonus 1 in 25,000) and big wins below it (base 1,000×–4,999.9× at 1 in 500,000; bonus 2,000×–4,999.9× at 1 in 10,000).
 
-## Publication and versions
+Every generated book passes `readEvents`. The RTP of both modes is 96.5% to within one part in a billion.
 
-`npm run build:stake` writes an index plus one compressed book file and lookup CSV per target, independently validates every mode, and hashes the package. Upload all 23 math files together with the matching frontend. Every mode has a 1× cost. Do not mix these files with the previous `egg-bandit-target-v2` (97%, 14 targets) or `egg-bandit-auto-v1` base-mode distributions, or overwrite an already published version.
+## Stake Studio limits and risk checks
 
-Old local active `base` rounds can still be finished, and old `base` replays can still be viewed using their saved events. A local round left unfinished at a removed v2 target (1.05×, 1.1× or 1.2×) cannot be resumed; delete `data/` to reset the local simulator. New plays only use target modes. Resume and replay take their target from the recorded round mode, never from the player’s current preference.
+`studioIssues()` and `riskChecks()` in `src/stake/math/validate.ts` apply Studio's rules (the math SDK's [`utils/rgs_verification.py`](https://github.com/StakeEngine/math-sdk/blob/main/utils/rgs_verification.py)), and `npm run build:stake` fails on any submission issue:
 
-This proves the local outcome contract and RTP, not platform approval. The [official RGS flow](https://stake-engine.com/docs/rgs) selects published modes before playback. The [approval rules](https://github.com/engineio/docs/blob/main/src/routes/docs/approval/%2Bpage.svx) prohibit early cash-out and require independent rounds. Using a locked target as a pre-play mode is our implementation of those constraints; mode selection, hit rates, volatility and the complete package still require Engine review.
+| Limit | Studio rule | This version |
+| --- | --- | --- |
+| RTP of every mode | 96.00%–96.70% | exactly 96.50% for both modes |
+| Payout values | Multiples of 0.1× | all payouts |
+| Standard deviation of a 1×-cost mode | At least 0.60 | base 9.2 |
+| Top win / mode cost | At most 1,000,000× / 50,000× | 5,000× / 100× |
+| Risk checks (warnings) | Volatility, tail RTP, worst 0.1%, big-win frequency | all six pass for both modes |
+
+Reviewer guidance is also met: about 32% of base rounds win (guidance: at least 1 in 20), 68% pay nothing (guidance: under 90%), win sizes have no gaps up to the cap, and the max win is far more frequent than 1 in 10,000,000.
+
+## Publication
+
+`npm run build:stake` writes `index.json` plus one books file and one lookup table per mode (5 files), validates every mode independently and hashes the package into `release/stake/manifest.json`. `reports/stake-math.json` records each mode's distribution, standard deviation, chances and example event IDs for replays. Upload all math files together with the frontend from the same build.
+
+The local development RGS (`npm run dev`) samples these same libraries, debits the mode's cost and settles once.

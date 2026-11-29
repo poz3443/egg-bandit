@@ -12,12 +12,7 @@ test('canvas renderer, synthesized audio and CSS are unchanged from the prototyp
   for (const [name, next] of [['audio', 'render'], ['render', 'ui']]) {
     const marker = `/* ===== src/${name}.js ===== */`;
     const original = html.slice(html.indexOf(marker) + marker.length, html.indexOf(`/* ===== src/${next}.js ===== */`)).trim();
-    const extracted = readFileSync(`src/client/visuals/${name}.js`, 'utf8').replace(/^import .*;\n/gm, '').replace(/\nexport \{[^}]+\};\s*$/, '').replace('      const lines = view.idleLines || IDLE_LINES;\n', '').replace('text = lines[Math.floor(now / cyc) % lines.length]', 'text = IDLE_LINES[Math.floor(now / cyc) % IDLE_LINES.length]')
-      // The Stake build can hide the "$" loot mark for social play; everything else is the prototype's code.
-      .replace("  let lootGlyph = '$';   // currency mark drawn on the loot; '' hides it for social play\n", '')
-      .replace("p.eyes === 'dollar' && lootGlyph) { outlinedText(lootGlyph,", () => "p.eyes === 'dollar') { outlinedText('$',")
-      .replaceAll('outlinedText(lootGlyph, ', () => "outlinedText('$', ")
-      .replace(', setLootGlyph: glyph => { lootGlyph = glyph; } };', ' };').trim();
+    const extracted = readFileSync(`src/client/visuals/${name}.js`, 'utf8').replace(/^import .*;\n/gm, '').replace(/\nexport \{[^}]+\};\s*$/, '').replace('      const lines = view.idleLines || IDLE_LINES;\n', '').replace('text = lines[Math.floor(now / cyc) % lines.length]', 'text = IDLE_LINES[Math.floor(now / cyc) % IDLE_LINES.length]').trim();
     assert.equal(extracted, original);
   }
   assert.equal(readFileSync('src/client/styles.css', 'utf8'), html.match(/<style>([\s\S]*?)<\/style>/)![1]);

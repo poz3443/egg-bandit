@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { validateMath } from '../src/stake/math/validate.js';
-import { COST, RTP_PERCENT, STAKE_MATH_VERSION, TARGETS } from '../src/stake/math/config.js';
+import { MODES, RTP_PERCENT, STAKE_MATH_VERSION } from '../src/stake/math/config.js';
 
 const root = 'release/stake';
 const index = JSON.parse(readFileSync(`${root}/math/index.json`, 'utf8'));
-const expected = { modes: TARGETS.map(target => ({ name: target.mode, cost: COST, events: `books_${target.mode}.jsonl.zst`, weights: `lookUpTable_${target.mode}_0.csv` })) };
+const expected = { modes: MODES.map(({ mode, cost }) => ({ name: mode, cost, events: `books_${mode}.jsonl.zst`, weights: `lookUpTable_${mode}_0.csv` })) };
 if (JSON.stringify(index) !== JSON.stringify(expected)) throw new Error('Unexpected math index.');
 const report = { version: STAKE_MATH_VERSION, modes: expected.modes.map(mode => ({ mode: mode.name,
   ...validateMath(zstdDecompressSync(readFileSync(`${root}/math/${mode.events}`)).toString(), readFileSync(`${root}/math/${mode.weights}`, 'utf8'), mode.name),
@@ -28,5 +28,6 @@ for (const path of frontendFiles) {
 }
 const manifest = [...files(`${root}/math`), ...frontendFiles].map(path => ({ file: path.slice(root.length + 1), bytes: statSync(path).size, sha256: createHash('sha256').update(readFileSync(path)).digest('hex') }));
 writeFileSync(`${root}/manifest.json`, JSON.stringify({ validation: report, files: manifest }, null, 2) + '\n');
-console.log(`Stake artifact checks passed: ${report.modes.length} targets, exact ${RTP_PERCENT}% RTP each, Stake Studio upload limits met, ${frontendFiles.length} frontend files.`);
+console.log(`Stake artifact checks passed: ${report.modes.length} modes, exact ${RTP_PERCENT}% RTP each, Stake Studio upload limits met, ${frontendFiles.length} frontend files.`);
+for (const mode of report.modes) console.log(`  ${mode.mode}: ${mode.books} books, wins 1 in ${(1 / mode.hitRate).toFixed(2)}, risk checks ${mode.risks.length ? 'over: ' + mode.risks.join('; ') : 'all pass'}`);
 console.log('Local validation is complete. Live RGS acceptance and platform approval still require your Engine account.');

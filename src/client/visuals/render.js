@@ -131,7 +131,6 @@ function createRenderer(canvas) {
   const bubbleRisk = () => clamp01((fx.bubbleR - BUBBLE_MIN) / BUBBLE_SPAN);
   const anchor = { hand: null, sack: null, sackMouth: null, sackR: 24, bubble: null, mouth: null, zzz: null, shades: null, shadesRot: 0 };
   let reduced = false;
-  let lootGlyph = '$';   // currency mark drawn on the loot; '' hides it for social play
   try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
 
   function resize() {
@@ -874,7 +873,7 @@ function createRenderer(canvas) {
     // patch with a $ (loot!)
     ctx.save(); ctx.translate(cx - R * 0.12, cy + R * 0.32); ctx.rotate(-0.14);
     rrect(-R * 0.36, -R * 0.3, R * 0.72, R * 0.6, R * 0.12); ctx.fillStyle = PAL.patch; ctx.fill(); inkStroke(2.4);
-    outlinedText(lootGlyph, 0, R * 0.02, R * 0.5, '#9a6a2c', 0);
+    outlinedText('$', 0, R * 0.02, R * 0.5, '#9a6a2c', 0);
     ctx.restore();
     // opening, eggs peeking out, rolled lip
     ell(mx, my, R * 0.5, R * 0.17); ctx.fillStyle = PAL.sackIn; ctx.fill(); inkStroke(3);
@@ -974,7 +973,7 @@ function createRenderer(canvas) {
     const wide = p.eyes === 'wide';
     const rx = wide ? 9.5 : 7, ry = wide ? 11 : p.eyes === 'shifty' ? 6.2 : 8;
     ell(x, y, rx, ry); ctx.fillStyle = '#ffffff'; ctx.fill(); inkStroke(2);
-    if (p.eyes === 'dollar' && lootGlyph) { outlinedText(lootGlyph, x, y + 1, 15, '#27a646', 0); return; }
+    if (p.eyes === 'dollar') { outlinedText('$', x, y + 1, 15, '#27a646', 0); return; }
     const px = x + (wide ? 0 : p.look * (p.eyes === 'shifty' ? 3.2 : 2.4)), py = y + 1;
     ctx.fillStyle = INK; circ(px, py, wide ? 2.4 : 3.4); ctx.fill();
     ctx.fillStyle = '#fff'; circ(px - 1.2, py - 1.2, 1.1); ctx.fill();
@@ -1095,7 +1094,7 @@ function createRenderer(canvas) {
         const R = p.size;
         cel(() => { ctx.beginPath(); ctx.moveTo(-R * 0.4, -R * 0.85); ctx.bezierCurveTo(-R * 1.3, -R * 0.3, -R * 1.2, R * 1.0, 0, R * 0.95); ctx.bezierCurveTo(R * 1.2, R * 1.0, R * 1.3, -R * 0.3, R * 0.4, -R * 0.85); ctx.closePath(); }, PAL.sack, PAL.sackSh, -R * 0.18, -R * 0.16, 3);
         ctx.fillStyle = PAL.sackSh; ell(0, -R * 0.86, R * 0.42, R * 0.13); ctx.fill(); inkStroke(2.5);
-        outlinedText(lootGlyph, 0, R * 0.25, R * 0.6, PAL.patch, R * 0.1);
+        outlinedText('$', 0, R * 0.25, R * 0.6, PAL.patch, R * 0.1);
         ctx.restore(); continue;
       }
       ctx.restore();
@@ -1165,7 +1164,7 @@ function createRenderer(canvas) {
     ctx.restore();
   }
 
-  return { resize, start, stop, shake, setShake, forceDraw, setLootGlyph: glyph => { lootGlyph = glyph; } };
+  return { resize, start, stop, shake, setShake, forceDraw };
 }
 
 

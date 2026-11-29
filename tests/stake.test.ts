@@ -72,7 +72,7 @@ test("Engine's documented RGS replies are read, including missing, null and unus
     assert.equal(auth.round, null); assert.equal(auth.config.minBet, 100000);
   }
   // An unfinished round is kept, and its null fields count as missing.
-  const active = { ...documented, round: { active: true, amount: 1000000, payout: 2000000, payoutMultiplier: 2, mode: 'target_200', event: null, state: [] } };
+  const active = { ...documented, round: { active: true, amount: 1000000, payout: 2000000, payoutMultiplier: 2, mode: 'base', event: null, state: [] } };
   const resumed = await new StakeRgs(launch, async () => new Response(JSON.stringify(active))).authenticate();
   assert.equal(resumed.round?.active, true); assert.equal(resumed.round?.event, undefined);
   // Engine's play example has no `active`: a payout keeps the round open until end-round, a 0x round is already closed.
@@ -81,7 +81,7 @@ test("Engine's documented RGS replies are read, including missing, null and unus
       : String(url).endsWith('/play') ? { balance: documented.balance, round: { payoutMultiplier: multiplier, costMultiplier: 1.0, state: [] } }
       : { balance: documented.balance })));
     await client.authenticate();
-    assert.equal((await client.play(1000000, 'target_200')).round.active, open);
+    assert.equal((await client.play(1000000, 'base')).round.active, open);
     if (open) await client.endRound(); else await assert.rejects(() => client.endRound());
   }
   // A reply that still cannot be read names the field, so the cause shows on screen.
